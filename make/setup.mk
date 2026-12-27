@@ -3,10 +3,13 @@
 CONFIG ?=
 ENV_FILE ?= local
 
-.PHONY: init add-project install install-hooks dev env env-check doctor
+.PHONY: init init-doctor add-project install install-hooks dev env env-check doctor
 
-init: ## Run the wizard that turns this scaffold into your repository
+init: ## Set everything up, question by question; run it again to go on where you stopped
 	@node factory/bin/init.mjs $(if $(CONFIG),--config "$(CONFIG)")
+
+init-doctor: ## Show what is set up and what is missing, and set up the one you choose; LIST=1 only prints it
+	@node factory/bin/init.mjs --doctor $(if $(LIST),--list)
 
 add-project: ## Add one more project to an initialised repository
 	@node factory/bin/add-project.mjs

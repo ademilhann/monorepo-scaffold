@@ -2,12 +2,11 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { checklistOf, startCommands, summaryOf } from "../lib/checklist.mjs";
+import { startCommands, summaryOf } from "../lib/summary.mjs";
 import { expandConfig, readRaw, readStacks } from "../lib/config.mjs";
-import { readMachine } from "../lib/machine.mjs";
-import { openPrompt } from "../lib/prompt.mjs";
+import { openPrompt, Stopped, WentBack } from "../lib/prompt.mjs";
+import { openSession } from "../lib/session.mjs";
 import { applyAnswers, isInitialised, refuseProblems } from "../lib/setup.mjs";
-import { askEverything } from "../lib/wizard.mjs";
 import { load } from "../vendor/js-yaml.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -15,41 +14,56 @@ const { values: options } = parseArgs({
   options: {
     config: { type: "string" },
     "skip-install": { type: "boolean", default: false },
+    doctor: { type: "boolean", default: false },
+    list: { type: "boolean", default: false },
   },
 });
 
-const indent = (lines) => lines.map((line) => `  ${line}`).join("\n");
 const make = (...targets) => spawnSync("make", targets, { cwd: root, stdio: "inherit" }).status === 0;
 
-const answersOf = async (prompt) => {
-  if (options.config) return load(readFileSync(options.config, "utf8"));
-  prompt.say("This turns the scaffold into your repository. Enter takes the value in brackets.");
-  return askEverything(prompt, readMachine(root));
-};
-
-const main = async (prompt) => {
+const createFromFile = (prompt) => {
   if (isInitialised(root)) throw new Error("This repository is set up already. make add-project adds another project.");
-  const answers = { targets: {}, projects: [], ...(await answersOf(prompt)) };
+  const answers = { targets: {}, projects: [], ...load(readFileSync(options.config, "utf8")) };
   const raw = { ...readRaw(root), ...answers };
   refuseProblems(root, raw);
   prompt.say(`\n${summaryOf(expandConfig(raw, readStacks(root))).join("\n")}\n`);
-  if (!options.config && !(await prompt.confirm("Create it?"))) return prompt.say("Nothing was changed.");
-
   const { config, created } = applyAnswers(root, answers);
-  prompt.say(`\nCreated ${created.join(", ") || "no project"}.`);
-  const isInstalled = !options["skip-install"] && make("install");
-  if (!isInstalled) prompt.say("The dependencies are not installed yet: make doctor, then make install.");
-  prompt.say(`\nStart everything with make dev, or one of them\n${indent(startCommands(config))}`);
-  prompt.say(`\nLeft for you\n${indent(checklistOf(config).map((step, index) => `${index + 1}. ${step}`))}`);
-  prompt.say("\nThen commit everything: git add -A && git commit -m \"chore: set up the repository\"");
+  prompt.say(`Created ${created.join(", ") || "no project"}.`);
+  if (!options["skip-install"] && !make("install")) prompt.say("The dependencies are not installed yet.");
+  prompt.say(`\nStart everything with make dev, or one of them:\n${startCommands(config).map((line) => `  ${line}`).join("\n")}`);
+  prompt.say("\nmake init-doctor shows what is left and sets it up with you.");
+};
+
+const setUp = async (prompt, session) => {
+  if (options.list || (options.doctor && !prompt.isInteractive)) {
+    if (!(await session.showPlain())) process.exitCode = 1;
+    return;
+  }
+  let message = "";
+  if (!options.doctor) {
+    prompt.say(`\n  ${prompt.paint.bold("Your own software factory")}`);
+    prompt.say(`  ${prompt.paint.dim("Every answer is saved at once. Ctrl-C stops; make init goes on where you were.")}`);
+    const isCreated = await session.askFirstQuestions();
+    if (!prompt.isInteractive) {
+      await session.sayStart();
+      return prompt.say("\nmake init-doctor shows what is left and sets it up with you.");
+    }
+    if (isCreated) message = await session.goOn();
+  }
+  await session.showBoard(message);
+  return session.sayStart();
 };
 
 const prompt = openPrompt();
 try {
-  await main(prompt);
+  if (options.config) createFromFile(prompt);
+  else await setUp(prompt, openSession(root, prompt));
 } catch (error) {
-  console.error(`\n${error.message}`);
-  process.exitCode = 1;
+  if (error instanceof Stopped || error instanceof WentBack) prompt.say(`\n  Saved. ${prompt.paint.bold(options.doctor ? "make init-doctor" : "make init")} goes on where you stopped.`);
+  else {
+    console.error(`\n${error.message}`);
+    process.exitCode = 1;
+  }
 } finally {
   prompt.close();
 }

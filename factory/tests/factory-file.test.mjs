@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { withProject, withTarget, withValues } from "../lib/factory-file.mjs";
+import { withProject, withTarget, withUnitValues, withValues } from "../lib/factory-file.mjs";
 import { load } from "../vendor/js-yaml.mjs";
 
 const factoryFile = `version: 1
@@ -55,4 +55,19 @@ test("projects and targets are added one after the other", () => {
     { name: "shop-ui", stack: "react", apps },
   ]);
   assert.deepEqual(ci, load(factoryFile).ci);
+});
+
+test("a unit gets its service without touching its neighbours", () => {
+  const projects = [
+    { name: "shop-api", stack: "go", path: "code/shop/shop-api", target: "rail" },
+    { name: "shop-ui", stack: "react", path: "code/shop/shop-ui", apps: [{ key: "web", target: "rail" }, { key: "admin" }] },
+  ];
+  const before = projects.reduce(withProject, factoryFile);
+  const withApi = withUnitValues(before, { project: "shop-api", app: "" }, { service_id: "s1", url: "https://api.shop.example" });
+  const text = withUnitValues(withApi, { project: "shop-ui", app: "web" }, { service_id: "s2" });
+  const [api, ui] = load(text).projects;
+  assert.deepEqual(api, { ...projects[0], service_id: "s1", url: "https://api.shop.example" });
+  assert.deepEqual(ui.apps, [{ key: "web", target: "rail", service_id: "s2" }, { key: "admin" }]);
+  assert.match(text, /^# CI\/CD rules$/m);
+  assert.throws(() => withUnitValues(text, { project: "other", app: "" }, { url: "x" }), /yourself/);
 });

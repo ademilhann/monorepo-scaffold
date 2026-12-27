@@ -3,6 +3,7 @@
 | Command | Does |
 |---------|------|
 | `make doctor` | shows what this machine lacks, with the fix |
+| `make init-doctor` | shows what is set up and what is missing, and sets it up with you |
 | `make install` | installs the dependencies of every project and turns the git hooks on |
 | `make dev` | starts every unit except the mobile app |
 | `make dev-<unit>` | starts one |

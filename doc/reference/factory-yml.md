@@ -73,4 +73,4 @@ The comments in the file explain each key. What you may want to change:
 
 Path patterns are shell patterns in which `*` also crosses folders.
 
-Renaming a label or a required check here does not rename it on GitHub: run `make factory-github` afterwards.
+Renaming a label or a required check here does not rename it on GitHub: open `make init-doctor` afterwards and run *Labels* or *Protect main*.

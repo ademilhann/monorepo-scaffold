@@ -8,7 +8,7 @@
 ## Start
 
 ```bash
-make doctor          # what this machine still needs
+make init-doctor     # what is set up, what is missing, and help with it
 make install         # dependencies of every project, and the git hooks
 make env             # the files with the values of this machine
 make help            # everything else, including make dev-<unit>

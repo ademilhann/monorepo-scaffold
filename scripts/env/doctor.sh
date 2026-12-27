@@ -6,18 +6,31 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 MINIMUM_NODE=22
 failed=0
+as_table=0
+[[ "${1:-}" == "--table" ]] && as_table=1
+
+row() {
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${4:-}"
+}
+
+title() {
+  [[ "$as_table" -eq 1 ]] || echo "$1"
+}
 
 pass() {
-  printf '  ok    %s\n' "$1"
+  if [[ "$as_table" -eq 1 ]]; then row ok "$1" "$2"; return; fi
+  printf '  ok    %s\n' "$2"
 }
 
 warn() {
-  printf '  note  %s\n        %s\n' "$1" "$2"
+  if [[ "$as_table" -eq 1 ]]; then row note "$1" "$2" "$3"; return; fi
+  printf '  note  %s\n        %s\n' "$2" "$3"
 }
 
 fail() {
-  printf '  FAIL  %s\n        fix: %s\n' "$1" "$2" >&2
   failed=1
+  if [[ "$as_table" -eq 1 ]]; then row fail "$1" "$2" "$3"; return; fi
+  printf '  FAIL  %s\n        fix: %s\n' "$2" "$3" >&2
 }
 
 has() {
@@ -27,18 +40,18 @@ has() {
 need() {
   local tool="$1" fix="$2"
   if has "$tool"; then
-    pass "$tool"
+    pass "$tool" "$tool"
   else
-    fail "${tool} is not installed" "$fix"
+    fail "$tool" "${tool} is not installed" "$fix"
   fi
 }
 
 want() {
   local tool="$1" reason="$2"
   if has "$tool"; then
-    pass "$tool"
+    pass "$tool" "$tool"
   else
-    warn "${tool} is not installed" "$reason"
+    warn "$tool" "${tool} is not installed" "$reason"
   fi
 }
 
@@ -50,16 +63,16 @@ check_node() {
   local expected have
   expected="$(tr -d 'v[:space:]' < "${ROOT}/.nvmrc" | cut -d. -f1)"
   if ! has node; then
-    fail "node is not installed" "install Node ${expected}, for example: nvm install ${expected}"
+    fail node "node is not installed" "install Node ${expected}, for example: nvm install ${expected}"
     return
   fi
   have="$(major_of "$(node -v)")"
   if [[ "$have" == "$expected" ]]; then
-    pass "node ${have}, the version of .nvmrc"
+    pass node "node ${have}, the version of .nvmrc"
   elif [[ "$have" -ge "$MINIMUM_NODE" ]]; then
-    warn "node is ${have}, CI uses ${expected}" "nvm install ${expected}"
+    warn node "node is ${have}, CI uses ${expected}" "nvm install ${expected}"
   else
-    fail "node is ${have}, CI uses ${expected}" "nvm install ${expected}"
+    fail node "node is ${have}, CI uses ${expected}" "nvm install ${expected}"
   fi
 }
 
@@ -70,9 +83,9 @@ check_java() {
   has mvn || return
   have="$(mvn -v 2> /dev/null | sed -nE 's/^Java version: ([0-9]+).*/\1/p')"
   if [[ "$have" == "$expected" ]]; then
-    pass "Maven builds on JDK ${have}"
+    pass java "Maven builds on JDK ${have}"
   else
-    fail "Maven builds on JDK ${have:-unknown}, CI uses ${expected}" "point JAVA_HOME at a JDK ${expected} and restart the terminal and the IDE"
+    fail java "Maven builds on JDK ${have:-unknown}, CI uses ${expected}" "point JAVA_HOME at a JDK ${expected} and restart the terminal and the IDE"
   fi
 }
 
@@ -83,9 +96,9 @@ check_python() {
   has python3 || return
   have="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
   if [[ "$have" == "$expected" ]]; then
-    pass "python ${have}"
+    pass python3 "python ${have}"
   else
-    warn "python is ${have}, CI uses ${expected}" "uv python install ${expected}, or your package manager"
+    warn python3 "python is ${have}, CI uses ${expected}" "uv python install ${expected}, or your package manager"
   fi
 }
 
@@ -97,18 +110,18 @@ uses_provider() {
   factory '.targets[].provider' | grep -x "$1" > /dev/null
 }
 
-echo "Everyone"
+title "Everyone"
 need git "install git"
 need make "install GNU make"
 check_node
 need jq "install jq, the scripts read factory.yml with it"
 want gitleaks "the commit hook cannot look for secrets: brew install gitleaks"
-want gh "make init and make factory-github set GitHub up with it: https://cli.github.com"
+want gh "make init-doctor sets GitHub up with it: https://cli.github.com"
 want docker "make deploy and the image builds need it"
 if [[ "$(git -C "$ROOT" config core.hooksPath)" == ".githooks" ]]; then
-  pass "git hooks are on"
+  pass hooks "git hooks are on"
 else
-  warn "git hooks are off" "make install-hooks"
+  warn hooks "git hooks are off" "make install-hooks"
 fi
 
 if ! has node || ! has jq; then
@@ -116,16 +129,16 @@ if ! has node || ! has jq; then
 fi
 . "${SCRIPT_DIR}/../lib/config.sh"
 
-echo "Projects"
+title "Projects"
 if uses_stack kotlin; then check_java; fi
 if uses_stack 'go|ai|requests'; then need go "install Go: https://go.dev/dl"; fi
 if uses_stack python; then check_python; fi
 
-echo "Deploy from this machine"
-if uses_provider kubernetes; then want kubectl "only make deploy and make k8s-bootstrap need it"; fi
+title "Deploy from this machine"
+if uses_provider kubernetes; then want kubectl "make init-doctor and make deploy reach the cluster with it"; fi
 want curl "the smoke check needs it"
 
-echo "Coding agents"
+title "Coding agents"
 while IFS= read -r tool; do
   [[ -n "$tool" ]] || continue
   case "$tool" in
@@ -134,8 +147,8 @@ while IFS= read -r tool; do
   esac
 done < <(factory '.agents.tools[]')
 
-if [[ "$failed" -ne 0 ]]; then
+if [[ "$failed" -ne 0 && "$as_table" -eq 0 ]]; then
   echo
-  echo "Fix the lines marked FAIL and run make doctor again."
+  echo "Fix the lines marked FAIL and run make doctor again. make init-doctor can install most of them."
 fi
 exit "$failed"

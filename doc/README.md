@@ -9,6 +9,7 @@
 - [Local development](guide/local-development.md)
 - [Projects](guide/projects.md): add, remove, rename, bring your own stack
 - [Coding agents](guide/coding-agents.md): Claude Code, Codex, Cursor, Superpowers, the agent team
+- [AI assistant](guide/ai-assistant.md): an example, a support helper for the customers of a shop
 - [Business requests](guide/business-requests.md): colleagues ask in a chat, agents open the pull request
 - [GitHub](guide/github.md): secrets, the release bot, branch rules
 - [Deploy](guide/deploy.md): Kubernetes, Railway, Coolify, several at once

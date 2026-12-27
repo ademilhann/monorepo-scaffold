@@ -9,7 +9,7 @@ checks hold them to your rules, and nothing goes live until you approve.
 ```bash
 git clone --depth 1 https://github.com/ademilhann/monorepo-scaffold my-product
 cd my-product && rm -rf .git && git init -b main
-make init     # the wizard
+make init     # asks, explains, creates, connects; stop and go on whenever you like
 make dev      # every project says Hello World
 ```
 
@@ -24,7 +24,11 @@ flowchart LR
   F -- no --> H[Rolled back]
 ```
 
-You do two things: say what is needed, and decide whether it goes out. [What a software factory is](doc/start/software-factory.md).
+`make init-doctor` shows what is set up in green and what is missing in red. Choose a red line and it sets that up with you:
+
+![The list of make init-doctor](doc/images/init-doctor.png)
+
+After that you do two things: say what is needed, and decide whether it goes out. [What a software factory is](doc/start/software-factory.md).
 
 ## What you get
 
@@ -36,6 +40,7 @@ You do two things: say what is needed, and decide whether it goes out. [What a s
 | **Pull requests** | Only the affected projects are tested. Risk label, proof that a fix has a failing test, a list of loosened tests, repairs by the agent |
 | **Release** | Approve, and it merges, versions, builds, scans, deploys, watches, and rolls back on its own |
 | **Deploy** | Kubernetes, Railway and Coolify, several at once. Mobile through Expo, over the air or to the stores |
+| **Set-up** | One wizard for everything: tools, GitHub, tokens, the release bot, clusters and services, Expo, the first push. Every question explains itself, and it goes on where you stopped |
 | **One file** | [`factory.yml`](factory.yml) holds every rule: branches, checks, risk, limits, targets |
 
 ## What you need

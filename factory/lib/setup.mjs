@@ -3,6 +3,7 @@ import path from "node:path";
 import { loadConfig, problemsOf, readRaw, readStacks } from "./config.mjs";
 import { contextOf } from "./context.mjs";
 import { withProject, withTarget, withValues } from "./factory-file.mjs";
+import { readEnvFile, saveToEnvFile } from "./env-file.mjs";
 import { envFolder, writeEnvFiles } from "./local-env.mjs";
 import { syncFiles } from "./render.mjs";
 import { createProject } from "./scaffold.mjs";
@@ -49,8 +50,33 @@ const becomeProduct = (root, config) => {
   writeFileSync(path.join(root, ".gitignore"), read(root, ".gitignore").replace(IGNORED_FOLDER, `${envFolder(config)}/`));
 };
 
+const moveMachineFolder = (root, from, config) => {
+  const before = path.join(root, from);
+  const after = path.join(root, envFolder(config));
+  const early = readEnvFile(path.join(before, "deploy.env"));
+  if (existsSync(before) && !existsSync(after)) renameSync(before, after);
+  if (Object.keys(early).length > 0) rmSync(path.join(after, "deploy.env"), { force: true });
+  writeEnvFiles(root, config);
+  for (const [name, value] of Object.entries(early)) saveToEnvFile(path.join(after, "deploy.env"), name, value, { add: true });
+};
+
+export const changeFactoryFile = (root, change) => {
+  const file = path.join(root, "factory.yml");
+  const before = read(root, "factory.yml");
+  writeFileSync(file, change(before));
+  try {
+    const config = loadConfig(root);
+    syncFiles(root, config);
+    return config;
+  } catch (error) {
+    writeFileSync(file, before);
+    throw error;
+  }
+};
+
 export const applyAnswers = (root, answers) => {
   const isFirst = !isInitialised(root);
+  const machineFolder = envFolder({ product: { name: "ms", ...readRaw(root).product } });
   refuseExisting(root, answers.projects);
   writeFileSync(path.join(root, "factory.yml"), factoryFileWith(read(root, "factory.yml"), answers));
   const config = loadConfig(root);
@@ -58,6 +84,6 @@ export const applyAnswers = (root, answers) => {
   const created = config.projects.filter((project) => added.has(project.name)).map((project) => createProject(root, config, project));
   if (isFirst) becomeProduct(root, config);
   syncFiles(root, config);
-  writeEnvFiles(root, config);
+  moveMachineFolder(root, machineFolder, config);
   return { config, created };
 };

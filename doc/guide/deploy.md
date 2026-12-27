@@ -14,6 +14,9 @@ targets:
 
 The database, the cache and other services are not part of the factory. Create them at the provider, and give the unit their address.
 
+`make init-doctor` does the steps below with you, under *Where it runs*: it creates the namespace and the services, writes their ids
+into `factory.yml`, shows the DNS records and sends the settings. This page says what happens and how to do it by hand.
+
 ## Kubernetes
 
 1. `auth: digitalocean` uses `DIGITALOCEAN_ACCESS_TOKEN` and the name of the `cluster`. `auth: kubeconfig` works with any cluster and

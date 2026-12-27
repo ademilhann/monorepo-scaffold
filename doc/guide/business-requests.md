@@ -20,6 +20,9 @@ make dev-<product>-requests      # sign in with demo / demo-password
 This needs Docker for a throwaway Postgres and costs nothing: scripted agents play a finished conversation and build.
 
 ## Turn it on
+`make init-doctor` asks for all of this under *Settings of `<unit>`*: it takes the release bot as the App, makes the admin password and
+sends everything to your provider. What you need for it:
+
 1. **Claude.** Create an API key in the [Claude Console](https://platform.claude.com). The agents run as
    [Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview), a beta that is billed by tokens and session time.
 2. **GitHub App.** [Create one](https://github.com/settings/apps/new) with no webhook and read and write for *Contents* and

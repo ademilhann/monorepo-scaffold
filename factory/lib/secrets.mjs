@@ -2,8 +2,43 @@ import { agentSecretOf, flagsOf } from "./context.mjs";
 
 const PROVIDER_TOKENS = {
   railway: { name: "RAILWAY_TOKEN", purpose: "Railway project token of the production environment" },
-  coolify: { name: "COOLIFY_TOKEN", purpose: "Coolify API token with the deploy permission" },
+  coolify: { name: "COOLIFY_TOKEN", purpose: "Coolify API token with the read, write and deploy permissions" },
 };
+
+const releaseTokenPage = ({ repository }) =>
+  `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+    name: `${repository.name} release`.slice(0, 40),
+    description: "Pushes release branches and merges approved pull requests",
+    target_name: repository.owner,
+    expires_in: "365",
+    contents: "write",
+    pull_requests: "write",
+    issues: "write",
+    workflows: "write",
+    actions: "write",
+  })}`;
+
+const imageTokenPage = ({ repository }) =>
+  `https://github.com/settings/tokens/new?${new URLSearchParams({ scopes: "write:packages", description: `${repository.name} images` })}`;
+
+export const coolifyAddress = ({ targets }) => Object.values(targets).find((target) => target.provider === "coolify")?.url ?? "";
+
+const SOURCES = {
+  CLAUDE_CODE_OAUTH_TOKEN: { how: "claude setup-token opens your browser and then prints a token that is valid for a year. It uses your Claude plan." },
+  OPENAI_API_KEY: { page: () => "https://platform.openai.com/api-keys", how: "Create a key for this repository and copy it. It is shown once." },
+  CURSOR_API_KEY: { page: () => "https://cursor.com/dashboard", how: "Look for API keys in the dashboard, create one and copy it." },
+  REPO_PAT: {
+    page: releaseTokenPage,
+    how: "The page is filled in already. Choose Only select repositories, pick this repository, press Generate token and copy it. It ends after a year; run this step again then.",
+  },
+  DIGITALOCEAN_ACCESS_TOKEN: { page: () => "https://cloud.digitalocean.com/account/api/tokens/new", how: "Give it a name and write access to Kubernetes and the registry, then copy it." },
+  RAILWAY_TOKEN: { page: () => "https://railway.com/dashboard", how: "Open the project, then Settings, Tokens. Choose the production environment and press Create." },
+  COOLIFY_TOKEN: { page: (config) => `${coolifyAddress(config)}/security/api-tokens`, how: "Mark read, write and deploy, create the token and copy it. API access has to be on in the settings of Coolify." },
+  EXPO_TOKEN: { page: () => "https://expo.dev/settings/access-tokens", how: "Create a token, give it the name of this repository and copy it." },
+  REGISTRY_PASSWORD: { page: (config) => (config.registry.provider === "ghcr" ? imageTokenPage(config) : ""), how: "A token or password that may push images." },
+};
+
+export const sourceOf = (config, name) => ({ page: SOURCES[name]?.page?.(config) ?? "", how: SOURCES[name]?.how ?? "" });
 
 const AGENT_PURPOSE = {
   CLAUDE_CODE_OAUTH_TOKEN: "lets Claude Code work in CI (claude setup-token prints it)",

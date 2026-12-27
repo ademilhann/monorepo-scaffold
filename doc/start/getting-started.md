@@ -18,12 +18,14 @@ cd my-product && rm -rf .git && git init -b main
 make init
 ```
 
-It asks for the product, its package name, the repository, the coding agents, where to deploy and which projects you want.
-Enter takes the value in brackets, and most of those are found on your machine: the repository from the git remote, your
-login from `gh`, the agents you have installed, the clusters `doctl` knows.
+It asks for the product, its package name, the repository, the coding agents, where to deploy and which projects you want. Under every
+question stands what the value is for, where it shows up and an example. Enter takes the suggestion, and most of those are found on your
+machine: the repository from the git remote, your login from `gh`, the agents you have installed, the clusters `doctl` knows.
 
-Then it writes `factory.yml`, creates every project under `code/<product>/` with your names in it, generates the
-workflows, agent files and manifests, creates the files for local values, and installs the dependencies.
+Then it creates everything: `factory.yml`, every project under `code/<product>/` with your names in it, the workflows, agent files and
+manifests, and the files for local values. After that it goes on with what is left, one step at a time.
+
+**Stop whenever you like** with Ctrl-C. Every answer is saved at once, and `make init` goes on at the question where you stopped.
 
 To run it without questions, put the same sections in a file: `make init CONFIG=answers.yml`.
 
@@ -47,18 +49,29 @@ make dev
 Every unit starts at once and prints its address. The UI shows the Hello World it got from the API.
 For the mobile app run `make dev-<product>-mobile`.
 
-## 4. Connect GitHub
-
-Commit and push, then:
+## 4. Set up the rest
 
 ```bash
-make factory-github
+make init-doctor
 ```
 
-It creates the labels, protects the default branch, creates the environment and sends the secrets. Fill
-`.<product>/deploy.env` first and it asks only for the rest. [GitHub](../guide/github.md) explains each part.
+![The list of make init-doctor](../images/init-doctor.png)
 
-## 5. Finish the list
+Green is done, red is missing, yellow is optional. Choose a line and press Enter: it explains the step, does it with you and looks again.
+Nothing here is a tick you set yourself; the list looks at your machine, at GitHub, at your cluster and at Expo.
 
-The wizard ends with what only you can do, for example creating a service at Railway. Then make
-[your first change](first-change.md).
+| Group | What it does with you |
+|-------|-----------------------|
+| Your product | the answers of `make init`; add a project, a place or an agent later |
+| This computer | installs missing tools with Homebrew, apt or npm, the dependencies and the git hooks |
+| GitHub | signs in, creates the repository, labels and environment, creates the release bot in your browser, and gets each token: it opens the filled-in page, tries the token out and stores it as a secret |
+| Where it runs | connects and prepares the cluster, shows or creates the DNS records, creates the services at Railway and Coolify, sends the settings of each unit |
+| Mobile | signs in to Expo, links the project, sets the address of the API, starts the first store build |
+| Finish | Superpowers in Codex and Cursor, a license, the first commit and push, and the rules of the main branch |
+
+It asks before it changes anything outside this folder, never shows a token, and never deploys: the first release starts when you approve
+a pull request. What stays yours is what only a person can do in a browser: sign in, press *Create*, copy a token.
+
+`make init-doctor LIST=1` prints the list and ends with an error while something red is left.
+
+Then make [your first change](first-change.md).

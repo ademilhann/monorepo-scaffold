@@ -1,3 +1,5 @@
+import { load } from "../vendor/js-yaml.mjs";
+
 const PLAIN = /^[A-Za-z][\w./-]*$/;
 const RESERVED = /^(true|false|null|yes|no|on|off|y|n)$/i;
 
@@ -62,4 +64,31 @@ export const withTarget = (text, name, target) =>
 export const withProject = (text, project) => {
   const [first, ...rest] = block(Object.entries(project), "    ");
   return withLines(text, "projects", [`  - ${first.trim()}`, ...rest]);
+};
+
+const withKey = (lines, start, end, key, value) => {
+  const line = `    ${key}: ${flow(value)}`;
+  const known = lines.findIndex((current, index) => index > start && index < end && current.startsWith(`    ${key}:`));
+  if (known >= 0) lines[known] = line;
+  else lines.splice(end, 0, line);
+};
+
+const withAppValues = (lines, start, end, app, values) => {
+  const appOn = (line) => (/^\s+- \{.*\}\s*$/.test(line) ? load(line)[0] : {});
+  const at = lines.findIndex((line, index) => index > start && index < end && appOn(line).key === app);
+  if (at < 0) throw new Error(`Write ${JSON.stringify(values)} into the app "${app}" of factory.yml yourself: its lines have another shape.`);
+  lines[at] = `${/^\s+/.exec(lines[at])[0]}- ${flow({ ...appOn(lines[at]), ...values })}`;
+};
+
+export const withUnitValues = (text, { project, app }, values) => {
+  const lines = text.split("\n");
+  const section = sectionBounds(lines, "projects");
+  const isProject = (line) => /^ {2}- name: /.test(line) && load(line)[0].name === project;
+  const start = lines.findIndex((line, index) => index > section.start && index < section.end && isProject(line));
+  if (start < 0) throw new Error(`Write ${JSON.stringify(values)} into the project "${project}" of factory.yml yourself: its lines have another shape.`);
+  const next = lines.findIndex((line, index) => index > start && index < section.end && /^ {2}- /.test(line));
+  const end = next < 0 ? section.end : next;
+  if (app) withAppValues(lines, start, end, app, values);
+  else for (const [key, value] of Object.entries(values)) withKey(lines, start, end, key, value);
+  return lines.join("\n");
 };

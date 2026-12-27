@@ -26,6 +26,8 @@ test("a secret is saved on its own line and read back", () => {
   assert.equal(saveToEnvFile(file, "UNKNOWN", "x"), false);
   assert.deepEqual(readEnvFile(file), { TOKEN: "a=b", OTHER: "kept" });
   assert.match(readFileSync(file, "utf8"), /^# the token$/m);
+  assert.equal(saveToEnvFile(file, "LATER", "y", { add: true }), true);
+  assert.equal(readEnvFile(file).LATER, "y");
 });
 
 test("the repository comes from the remote, but never the scaffold itself", () => {

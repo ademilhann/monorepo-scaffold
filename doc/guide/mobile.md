@@ -1,17 +1,16 @@
 # Mobile
 
 ## Once
-In the mobile project:
+`make init-doctor` does this under *Mobile*, and `EXPO_TOKEN` under *GitHub*. By hand, in the mobile project:
 
 ```bash
 npx eas-cli init                 # links it to your Expo account
 npx eas-cli update:configure     # turns on updates over the air
-npx eas-cli env:create --environment production --name EXPO_PUBLIC_API_URL --value https://api.example.com --visibility plaintext
+npx eas-cli env:set production --name EXPO_PUBLIC_API_URL --value https://api.example.com --visibility plaintext
 npx eas-cli build --profile production --platform all
 ```
 
-The last one asks for your store accounts. Do the same `env:create` for `preview`. Replace `assets/icon.png`. Then create an
-[access token](https://expo.dev/settings/access-tokens) for `EXPO_TOKEN`.
+The last one asks for your store accounts. Do the same `env:set` for `preview`. Replace `assets/icon.png`.
 
 ## Every release
 The release compares the native side of the app with the builds in the stores. When it is the same, the JavaScript goes out over

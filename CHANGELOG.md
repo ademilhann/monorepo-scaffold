@@ -10,4 +10,5 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - The request portal: a colleague describes a change in a chat, agents build it, and the server opens the pull request.
 - Deploy to Kubernetes, Railway and Coolify, with a watch and an automatic rollback.
 - Agents, skills and guards for Claude Code, Codex and Cursor.
-- The wizard: `make init`, `make add-project` and `make factory-github`.
+- The wizard: `make init` asks and explains, `make init-doctor` shows what is missing and sets it up with you, `make add-project` adds projects.
+- A guide with an example for the AI assistant: a support helper of a shop.

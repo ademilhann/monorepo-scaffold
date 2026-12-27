@@ -1,6 +1,6 @@
 # Secrets
 
-`make factory-github` asks for the ones your `factory.yml` needs. Values for a release by hand also live in `.<product>/deploy.env`.
+`make init-doctor` lists the ones your `factory.yml` needs, opens the page that makes each of them, and sends them to GitHub. Values for a release by hand also live in `.<product>/deploy.env`.
 
 | Name | Needed when | What it is |
 |------|-------------|------------|
@@ -19,5 +19,5 @@
 
 One Railway token and one Coolify token serve every target of that kind.
 
-Values an application needs at run time never pass through GitHub. They live at the provider: `<unit>-env` in Kubernetes, the variables of the
-service at Railway and Coolify.
+Values an application needs at run time never pass through GitHub. *Settings of `<unit>`* in `make init-doctor` keeps them in `.<product>/<unit>.env` and
+sends them to the provider: `<unit>-env` in Kubernetes, the variables of the service at Railway and Coolify.
