@@ -105,7 +105,7 @@ go_verdict() {
     packages+=("./${folder}")
   done < <(dirname "$@" | sort -u)
   names="$(cat "$@" | sed -nE 's/^func (Test[A-Za-z0-9_]+)\(.*/\1/p' | paste -sd '|' -)"
-  go test -json -run "^(${names})\$" "${packages[@]}" > "$report" 2>&2
+  "${TEST_WRAPPER[@]}" go test -json -run "^(${names})\$" "${packages[@]}" > "$report" 2>&2
   grep '^{' "$report" | jq -rs '
     if any(.[]; .Action == "fail" and .Test != null) then "proved"
     elif any(.[]; .Action == "fail" or .Action == "build-fail") then "not-compiled"
@@ -151,6 +151,7 @@ run_on_both_versions() {
   shift 4
   path="$(project "$name" .path)"
   runner="$(project "$name" .test_runner)"
+  read -ra TEST_WRAPPER <<< "$(project "$name" '.test_wrapper // "env"')"
   restore_old_product_code "$old" "$head" "$name"
   verdict="$(cd "$path" && run_changed_tests "$runner" "$report" "$@")"
   if [[ "$verdict" == "proved" ]]; then

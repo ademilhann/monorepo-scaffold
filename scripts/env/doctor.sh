@@ -118,7 +118,7 @@ fi
 
 echo "Projects"
 if uses_stack kotlin; then check_java; fi
-if uses_stack 'go|ai'; then need go "install Go: https://go.dev/dl"; fi
+if uses_stack 'go|ai|requests'; then need go "install Go: https://go.dev/dl"; fi
 if uses_stack python; then check_python; fi
 
 echo "Deploy from this machine"

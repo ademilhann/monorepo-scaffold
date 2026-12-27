@@ -32,4 +32,5 @@ under `k8s/` and what runs at the provider are yours to delete.
 | `react` | core, domain, infra, ui, and one folder per app | React |
 | `expo` | domain, infra, ui/kit, ui/features, app | Expo, expo-router, expo-updates |
 | `ai` | request, account, store, agent, web, app | none in the server; React in the chat |
+| `requests` | request, account, store, agent, github, push, web, app | Claude SDK and pgx in the server; React in the screens. See [Business requests](business-requests.md) |
 | `custom` | yours | none |

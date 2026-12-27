@@ -47,6 +47,9 @@ A map from a name you choose to a place.
 | `shares_with` | for a mobile project: the UI project whose kernel it is built from |
 | `package` | when it should differ from the product's |
 | `critical` | path patterns in the project that make a pull request risky, such as `["*/order/*"]` |
+| `open_to_requests` | `false` keeps the project away from the [request portal](../guide/business-requests.md); the portal itself always is |
+| `test_wrapper` | a command in front of `go test` that starts what single tests need, such as a database |
+| `single_replica` | `true` stops the old version before the new one starts on Kubernetes, for a program that must not run twice |
 
 Every key of `factory/stacks.yml` can be set on a project and wins there: `health`, `port`, `wave`, `test_files`, `logic`, `product_code`, `test_paths`, `version`.
 

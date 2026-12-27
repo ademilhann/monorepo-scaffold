@@ -24,6 +24,7 @@ const raw = {
     project("shop-app", "expo", { shares_with: "shop-ui" }),
     project("shop-alone", "expo"),
     project("shop-chat", "ai"),
+    project("shop-portal", "requests"),
     project("shop-node", "node"),
     project("shop-python", "python"),
     project("shop-other", "custom"),
@@ -41,7 +42,7 @@ const everyFile = () =>
 test("nothing keeps the name of the scaffold", () => {
   const left = everyFile().filter((file) => {
     const text = `${file.slice(root.length)}\n${readFileSync(file, "utf8")}`;
-    return /\bMS\b|\bms-(api|ui|mobile|ai|custom)\b|com[./]ms\b/.test(text);
+    return /\bMS\b|\bms-(api|ui|mobile|ai|requests|custom)\b|com[./]ms\b/.test(text);
   });
   assert.deepEqual(left, []);
 });

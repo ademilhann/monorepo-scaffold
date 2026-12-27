@@ -109,6 +109,26 @@ ai:
   health: { path: /_monitoring/ready, expect: OK }
   port: 8080
 
+requests:
+  title: "Business requests: from a chat to a pull request"
+  template: requests
+  role: portal
+  wave: 2
+  # It decides alone about every open request, so a second replica would do the work twice.
+  single_replica: true
+  # A request never changes the program that builds and publishes requests.
+  open_to_requests: false
+  version: { type: file, file: VERSION }
+  test_runner: go
+  # Starts what single tests need; the target test-unit does it on its own.
+  test_wrapper: bash scripts/with-postgres.sh
+  logic: '^(cmd|internal)/.*\.go$'
+  test_files: '^(cmd|internal)/.*_test\.go$'
+  product_code: [cmd, internal]
+  test_paths: [cmd, internal, ui/tests]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
 custom:
   title: Anything else with a Makefile
   template: custom

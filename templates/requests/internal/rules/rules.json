@@ -1,0 +1,103 @@
+{
+  "source": "Generated from factory.yml by \"make factory-sync\". Do not edit.",
+  "repository": {
+    "owner": "owner",
+    "name": "ms",
+    "branch": "main",
+    "approvers": [
+      "owner"
+    ]
+  },
+  "rules": {
+    "product": "MS",
+    "about": "Says hello.",
+    "branchPrefix": "agent/request-",
+    "manualStepsHeading": "Manual steps",
+    "longestHeader": 72,
+    "projects": [
+      {
+        "name": "ms-api",
+        "title": "Kotlin / Spring Boot API",
+        "path": "code/ms/ms-api",
+        "stack": "kotlin"
+      },
+      {
+        "name": "ms-ui",
+        "title": "React UI with a shared kernel and any number of apps",
+        "path": "code/ms/ms-ui",
+        "stack": "react"
+      },
+      {
+        "name": "ms-mobile",
+        "title": "Expo / React Native app",
+        "path": "code/ms/ms-mobile",
+        "stack": "expo"
+      }
+    ],
+    "scopes": [
+      {
+        "name": "ms-api",
+        "hasScreen": false
+      },
+      {
+        "name": "ms-ui",
+        "hasScreen": true
+      },
+      {
+        "name": "ms-ui-web",
+        "hasScreen": true
+      },
+      {
+        "name": "ms-ui-admin",
+        "hasScreen": true
+      },
+      {
+        "name": "ms-mobile",
+        "hasScreen": true
+      },
+      {
+        "name": "all",
+        "hasScreen": true
+      }
+    ],
+    "openPaths": [
+      "code/ms/ms-api/src/*",
+      "code/ms/ms-api/app/*",
+      "code/ms/ms-api/assets/*",
+      "code/ms/ms-api/tests/*",
+      "code/ms/ms-api/internal/*",
+      "code/ms/ms-api/ui/src/*",
+      "code/ms/ms-api/ui/tests/*",
+      "code/ms/ms-ui/src/*",
+      "code/ms/ms-ui/app/*",
+      "code/ms/ms-ui/assets/*",
+      "code/ms/ms-ui/tests/*",
+      "code/ms/ms-ui/internal/*",
+      "code/ms/ms-ui/ui/src/*",
+      "code/ms/ms-ui/ui/tests/*",
+      "code/ms/ms-mobile/src/*",
+      "code/ms/ms-mobile/app/*",
+      "code/ms/ms-mobile/assets/*",
+      "code/ms/ms-mobile/tests/*",
+      "code/ms/ms-mobile/internal/*",
+      "code/ms/ms-mobile/ui/src/*",
+      "code/ms/ms-mobile/ui/tests/*",
+      "doc/superpowers/*"
+    ],
+    "closedPaths": [
+      ".githooks/*",
+      "scripts/security/*",
+      ".mcp.json",
+      ".claude/settings*.json",
+      ".codex/hooks.json",
+      ".cursor/hooks.json",
+      "Makefile",
+      "make/*",
+      "*/Makefile",
+      "*/eslint.config.*",
+      "*/architecture*",
+      "*/ArchitectureTest.kt",
+      "*/scripts/test-changed.mjs"
+    ]
+  }
+}

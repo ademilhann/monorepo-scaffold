@@ -29,12 +29,18 @@ const mobileSteps = (config) =>
     .filter((project) => project.stack === "expo")
     .map((project) => `In ${project.path}: npx eas-cli init, npx eas-cli update:configure, and EXPO_PUBLIC_API_URL in the EAS environments.`);
 
+const portalSteps = (config) =>
+  config.projects
+    .filter((project) => project.template === "requests")
+    .map((project) => `Give ${project.name} its database, keys and first user: doc/guide/business-requests.md.`);
+
 export const checklistOf = (config) => [
   ...agentSteps(config),
   `Fill ${envFolder(config)}/deploy.env, then run make factory-github: it sends the secrets and sets up labels, rules and the environment.`,
   ...serviceSteps(config),
   ...clusterSteps(config),
   ...mobileSteps(config),
+  ...portalSteps(config),
   "Choose a license for your product. The one of the scaffold moved to factory/LICENSE.",
 ];
 

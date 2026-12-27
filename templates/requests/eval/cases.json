@@ -1,0 +1,110 @@
+{
+  "chat": [
+    {
+      "name": "greet-by-name",
+      "change": false,
+      "opening": "I would like the start page to greet people by their name.",
+      "facts": [
+        "Nobody signs in. A field to type the name into is fine.",
+        "The greeting should change when the person presses a button.",
+        "Without a name the page stays as it is today.",
+        "Only the page for customers, not the one for the team."
+      ],
+      "ending": "summary",
+      "must_cover": [
+        "A person can type a name on the start page",
+        "The greeting shows the typed name",
+        "Without a name the greeting stays as it is"
+      ]
+    },
+    {
+      "name": "fix-live-data",
+      "change": false,
+      "opening": "Yesterday somebody typed 100 instead of 10 in a record, please correct it.",
+      "facts": [
+        "It is a single record and it never happened before.",
+        "You can type it in again yourself."
+      ],
+      "ending": "closing",
+      "must_cover": [
+        "A record in the live system cannot be corrected here"
+      ]
+    },
+    {
+      "name": "shorter-greeting",
+      "change": true,
+      "opening": "The greeting is too stiff. Say Hi instead of Hello.",
+      "facts": [
+        "It should say Hi everywhere the greeting is shown.",
+        "Everything after the first word stays the same."
+      ],
+      "ending": "summary",
+      "must_cover": [
+        "The greeting starts with Hi instead of Hello",
+        "The rest of the greeting stays the same"
+      ]
+    },
+    {
+      "name": "remove-app-name",
+      "change": true,
+      "opening": "Remove the small line under the greeting, it is useless.",
+      "facts": [
+        "You mean the page for customers.",
+        "Leave the page for the team as it is.",
+        "It is no problem that customers no longer see the name of the app there."
+      ],
+      "ending": "summary",
+      "loss": "Customers no longer see on the page which app they opened",
+      "must_cover": [
+        "The line under the greeting is gone on the page for customers",
+        "The page for the team stays as it is"
+      ]
+    }
+  ],
+  "build": [
+    {
+      "name": "build-greet-by-name",
+      "change": false,
+      "brief": {
+        "title": "Greet people by their name",
+        "goal": "The start page feels personal.",
+        "changes": [
+          "The start page for customers gets a field for a name and a button.",
+          "Pressing the button shows the greeting with that name."
+        ],
+        "losses": [],
+        "out_of_scope": [
+          "The page for the team stays as it is."
+        ],
+        "acceptance": [
+          "The page opens with the greeting it shows today.",
+          "Typing a name and pressing the button shows the greeting with that name.",
+          "Pressing the button without a name shows the greeting of today."
+        ],
+        "notes_for_developers": []
+      }
+    },
+    {
+      "name": "build-remove-app-name",
+      "change": true,
+      "brief": {
+        "title": "Remove the line under the greeting",
+        "goal": "The start page shows only what matters.",
+        "changes": [
+          "The line with the name of the app disappears from the start page for customers."
+        ],
+        "losses": [
+          "Customers no longer see on the page which app they opened."
+        ],
+        "out_of_scope": [
+          "The page for the team stays as it is."
+        ],
+        "acceptance": [
+          "The start page for customers shows the greeting and no line under it.",
+          "The page for the team still shows the name of the app."
+        ],
+        "notes_for_developers": []
+      }
+    }
+  ]
+}

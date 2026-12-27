@@ -108,7 +108,7 @@ assert_eq "a repair that touches .github is refused" \
 
 git checkout -q -B non-ascii "$failed_sha"
 mkdir -p .github/workflows
-non_ascii="$(commit_as "$REPAIR_AUTHOR_EMAIL" .github/workflows/çalış.yml)"
+non_ascii="$(commit_as "$REPAIR_AUTHOR_EMAIL" .github/workflows/résumé.yml)"
 assert_eq "a repair that adds a non-ascii file under .github is refused" \
   "repair touches CI configuration" "$(push_refusal "$failed_sha" "$non_ascii")"
 

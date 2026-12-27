@@ -19,6 +19,6 @@ class GreetingServiceTest(TestCase):
         self.assertEqual("Hello Ada", self.service.greet(" Ada ").message)
 
     def test_a_name_may_have_fifty_characters(self) -> None:
-        self.service.greet("ş" * MAX_NAME_LENGTH)
+        self.service.greet("é" * MAX_NAME_LENGTH)
         with self.assertRaisesRegex(Fault, "greeting.name-too-long"):
-            self.service.greet("ş" * (MAX_NAME_LENGTH + 1))
+            self.service.greet("é" * (MAX_NAME_LENGTH + 1))

@@ -12,6 +12,7 @@ const STACKS = {
   react: { label: "UI in React: one shared kernel, any number of apps", module: "ui" },
   expo: { label: "Mobile app (Expo, React Native)", module: "mobile" },
   ai: { label: "AI assistant (Go server with a React chat)", module: "ai" },
+  requests: { label: "Business requests: people ask in a chat, agents open the pull request", module: "requests" },
   custom: { label: "Something else: only the contract", module: "service" },
 };
 const FIRST_STACKS = ["kotlin", "react", "expo", "ai"];

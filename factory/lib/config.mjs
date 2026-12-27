@@ -61,6 +61,7 @@ const unitOf = (config, project, app) => {
     image: `${registryHost(config.registry, config.repository)}/${name}`,
     build_args: app ? { APP_TYPE: app.key } : {},
     port: project.port ?? 8080,
+    single_replica: project.single_replica ?? false,
     url,
     health: { path: "/", expect: "", ...(project.health ?? {}), ...(app?.health ?? {}) },
     manifests: manifestFolder(config.product, name),

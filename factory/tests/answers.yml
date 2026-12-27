@@ -17,4 +17,5 @@ projects:
     apps: [{ key: web, target: production, url: "https://web.shop.example" }, { key: back-office, target: rail }]
   - { name: shop-mobile, stack: expo, path: code/shop/shop-mobile, shares_with: shop-ui }
   - { name: shop-ai, stack: ai, path: code/shop/shop-ai, target: production, url: "https://ai.shop.example" }
+  - { name: shop-requests, stack: requests, path: code/shop/shop-requests, target: production, url: "https://requests.shop.example" }
   - { name: shop-other, stack: custom, path: code/shop/shop-other }

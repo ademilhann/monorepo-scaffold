@@ -26,9 +26,9 @@ class GreetingServiceTest {
 
     @Test
     fun `a name may have fifty characters`() {
-        service.greet("ş".repeat(GreetingName.MAX_LENGTH))
+        service.greet("é".repeat(GreetingName.MAX_LENGTH))
 
-        assertThatThrownBy { service.greet("ş".repeat(GreetingName.MAX_LENGTH + 1)) }
+        assertThatThrownBy { service.greet("é".repeat(GreetingName.MAX_LENGTH + 1)) }
             .isInstanceOf(Fault::class.java)
             .hasMessage("greeting.name-too-long")
     }

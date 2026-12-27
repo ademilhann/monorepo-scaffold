@@ -4,6 +4,7 @@ const NOBODY = "none";
 const SCANNED_LANGUAGES = {
   go: "go",
   ai: "go",
+  requests: "go",
   node: "javascript-typescript",
   react: "javascript-typescript",
   expo: "javascript-typescript",

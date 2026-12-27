@@ -12,7 +12,7 @@ MANUAL_STEPS_HEADING="$(factory .ci.release.manual_steps_heading)"
 UNIT_PATTERNS="$(factory '.units[] | .name as $unit
   | (.include[] | [$unit, "include", .]), (.exclude[] | [$unit, "exclude", .]) | @tsv')"
 RELEASE_ORDER="$(factory '[.units[].name] | join(" ")')"
-PROJECT_PATHS="$(factory '.projects[].path')"
+PROJECT_PATHS="$(factory '.projects[] | select(.open_to_requests != false) | .path')"
 read_list IGNORED_PATHS ".ci.release.ignored_paths[]"
 read_list REQUIRED_CHECKS ".ci.release.required_checks[]"
 read_list EXEMPT_AUTHORS ".ci.release.exempt_authors[]"

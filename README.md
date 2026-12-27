@@ -30,7 +30,7 @@ You do two things: say what is needed, and decide whether it goes out. [What a s
 
 | | |
 |---|---|
-| **Projects** | APIs in Kotlin, Go, Node.js or Python; a React UI with a shared kernel and any number of apps; an Expo mobile app on the same kernel; an AI assistant; or your own stack |
+| **Projects** | APIs in Kotlin, Go, Node.js or Python; a React UI with a shared kernel and any number of apps; an Expo mobile app on the same kernel; an AI assistant; a portal where colleagues ask for changes in a chat and agents open the pull request; or your own stack |
 | **Architecture** | The same rings everywhere, checked by the build. One sample slice through all of them, and almost no dependencies |
 | **Coding agents** | Claude Code, Codex and Cursor, in any combination: a team of roles, 15 skills, guards against secrets and dangerous commands, and Superpowers |
 | **Pull requests** | Only the affected projects are tested. Risk label, proof that a fix has a failing test, a list of loosened tests, repairs by the agent |
@@ -41,7 +41,7 @@ You do two things: say what is needed, and decide whether it goes out. [What a s
 ## What you need
 
 `git`, `make`, `jq` and Node.js 22.18+, plus the tool of the stacks you pick. macOS, Linux, or Windows with WSL. `make doctor` checks it.
-A database, sign-in and a component library are yours to choose; the scaffold brings none.
+A database, sign-in and a component library are yours to choose; the scaffold brings none. Only the request portal needs Postgres.
 
 ## Documentation
 

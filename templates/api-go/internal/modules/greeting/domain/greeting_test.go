@@ -27,10 +27,10 @@ func TestANameIsGreeted(t *testing.T) {
 }
 
 func TestANameMayHaveFiftyCharacters(t *testing.T) {
-	if _, err := service.Greet(strings.Repeat("ş", maxNameLength)); err != nil {
+	if _, err := service.Greet(strings.Repeat("é", maxNameLength)); err != nil {
 		t.Error(err)
 	}
-	if _, err := service.Greet(strings.Repeat("ş", maxNameLength+1)); !errors.Is(err, ErrNameTooLong) {
+	if _, err := service.Greet(strings.Repeat("é", maxNameLength+1)); !errors.Is(err, ErrNameTooLong) {
 		t.Errorf("got %v", err)
 	}
 }

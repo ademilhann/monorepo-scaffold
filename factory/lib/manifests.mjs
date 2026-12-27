@@ -2,6 +2,9 @@ const API_PROBE_DELAY = 10;
 
 const labels = (unit) => `app.kubernetes.io/name: ${unit.name}`;
 
+const strategy = (unit) =>
+  unit.single_replica ? "    type: Recreate" : "    rollingUpdate:\n      maxUnavailable: 0";
+
 const deployment = (unit) => `# Created once by make factory-sync and yours from then on. The release replaces the image and the version.
 apiVersion: apps/v1
 kind: Deployment
@@ -16,8 +19,7 @@ spec:
     matchLabels:
       ${labels(unit)}
   strategy:
-    rollingUpdate:
-      maxUnavailable: 0
+${strategy(unit)}
   template:
     metadata:
       labels:

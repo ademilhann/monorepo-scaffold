@@ -4,6 +4,7 @@ import { agentToolFiles } from "./agents.mjs";
 import { contextOf } from "./context.mjs";
 import { manifestFiles } from "./manifests.mjs";
 import { codeOwnersFile, dependabotFile, projectsMakefile, withProjectTables } from "./repository-files.mjs";
+import { requestRulesFiles } from "./request-rules.mjs";
 import { renderTemplate } from "./template.mjs";
 
 const RECORD = "factory/generated.json";
@@ -76,6 +77,7 @@ export const generatedFiles = (root, config) => {
     [".github/CODEOWNERS", noticeFor("factory/lib/repository-files.mjs") + codeOwnersFile(config)],
     ["make/projects.mk", noticeFor("factory/lib/repository-files.mjs") + projectsMakefile(config)],
     ...Object.entries(agentToolFiles(root, context)),
+    ...requestRulesFiles(config),
   ]);
   return Object.fromEntries(
     Object.entries(files).map(([file, text]) => [file, keepPins(text, readIfThere(root, file))]),

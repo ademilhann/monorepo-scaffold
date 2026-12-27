@@ -12,6 +12,6 @@ test("a name is greeted", () => {
 });
 
 test("a name may have fifty characters", () => {
-  expect(() => service.greet("ş".repeat(MAX_NAME_LENGTH))).not.toThrow();
-  expect(() => service.greet("ş".repeat(MAX_NAME_LENGTH + 1))).toThrow("greeting.name-too-long");
+  expect(() => service.greet("é".repeat(MAX_NAME_LENGTH))).not.toThrow();
+  expect(() => service.greet("é".repeat(MAX_NAME_LENGTH + 1))).toThrow("greeting.name-too-long");
 });

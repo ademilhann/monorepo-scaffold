@@ -5,7 +5,7 @@ import { moduleOf } from "./config.mjs";
 const LEFT_BEHIND = new Set(["node_modules", "dist", "target", ".venv", "__pycache__", ".expo", "ios", "android", "report"]);
 const BINARY = /\.(png|jpg|jpeg|ico|webp|woff2?|ttf)$/;
 const LOCK_FILE = /(^|\/)package-lock\.json$/;
-const TEMPLATE_NAME = /\bms-(api|ui|mobile|ai|custom)\b/g;
+const TEMPLATE_NAME = /\bms-(api|ui|mobile|ai|requests|custom)\b/g;
 const TEMPLATE_PACKAGE = /\bcom\.ms\.(api|mobile)\b/g;
 const TEMPLATE_GROUP = /\bcom\.ms\b/g;
 const TEMPLATE_CUSTOM = /\bMS Custom\b/g;
