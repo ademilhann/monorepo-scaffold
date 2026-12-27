@@ -7,7 +7,7 @@ const factoryFile = `version: 1
 
 product:
   name: ms
-  title: Monorepo Scaffold
+  title: SF Scaffold
   description: A monorepo
   # Root of every Kotlin package.
   package: com.ms

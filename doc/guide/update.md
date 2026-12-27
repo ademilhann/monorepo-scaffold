@@ -5,7 +5,7 @@
 Your repository is yours; nothing updates it on its own. To take over newer factory files:
 
 ```bash
-git remote add scaffold https://github.com/ademilhann/monorepo-scaffold
+git remote add scaffold https://github.com/ademilhann/sf-scaffold
 git fetch scaffold main
 git checkout -b chore/update-factory
 git checkout scaffold/main -- factory scripts make .githooks Makefile templates

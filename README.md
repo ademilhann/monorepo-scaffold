@@ -1,7 +1,7 @@
-<h1 align="center">Monorepo Scaffold</h1>
+<h1 align="center">SF Scaffold</h1>
 
 <p align="center">
-  <a href="https://ademilhann.github.io/monorepo-scaffold/">
+  <a href="https://ademilhann.github.io/sf-scaffold/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="site/images/banner-night.png" />
       <img src="site/images/banner-day.png" alt="Agents write the code. You press Approve." width="100%" />
@@ -10,26 +10,26 @@
 </p>
 
 <p align="center">
-  <b>Start your product with its software factory already running.</b><br />
+  <b>Start your product with its software factory (SF) already running.</b><br />
   Coding agents build, checks hold them to your rules, and nothing goes live without you.
 </p>
 
 <p align="center">
-  <a href="https://ademilhann.github.io/monorepo-scaffold/">Website</a> ·
+  <a href="https://ademilhann.github.io/sf-scaffold/">Website</a> ·
   <a href="doc/start/getting-started.md">Getting started</a> ·
   <a href="doc/story/request.md">The story</a> ·
   <a href="doc/README.md">Documentation</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml"><img src="https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml/badge.svg" alt="Scaffold CI" /></a>
+  <a href="https://github.com/ademilhann/sf-scaffold/actions/workflows/scaffold-ci.yml"><img src="https://github.com/ademilhann/sf-scaffold/actions/workflows/scaffold-ci.yml/badge.svg" alt="Scaffold CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
 </p>
 
 ## Two minutes to a running product
 
 ```bash
-git clone --depth 1 https://github.com/ademilhann/monorepo-scaffold my-product
+git clone --depth 1 https://github.com/ademilhann/sf-scaffold my-product
 cd my-product && rm -rf .git && git init -b main
 make init     # asks, explains, creates, connects; stop and go on whenever you like
 make dev      # every project says Hello World
@@ -42,7 +42,7 @@ Or press **Use this template** on top of this page.
 ## Where do you want to go?
 
 The [documentation](doc/README.md) reads like a short book: one sentence, *"greet people in Turkish"*, on its way from an idea to a live
-product. Open it [on the website](https://ademilhann.github.io/monorepo-scaffold/doc/index.html) with search and larger diagrams, or right here.
+product. Open it [on the website](https://ademilhann.github.io/sf-scaffold/doc/index.html) with search and larger diagrams, or right here.
 
 | | |
 |---|---|

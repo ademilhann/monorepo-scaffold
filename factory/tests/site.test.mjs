@@ -9,8 +9,8 @@ const root = path.resolve(import.meta.dirname, "../..");
 const site = path.join(root, "site");
 const page = readFileSync(path.join(site, "index.html"), "utf8");
 const readme = readFileSync(path.join(root, "README.md"), "utf8");
-const PUBLISHED = "https://ademilhann.github.io/monorepo-scaffold/";
-const IN_REPOSITORY = /https:\/\/github\.com\/ademilhann\/monorepo-scaffold\/blob\/main\/([^"#)\s]+)/g;
+const PUBLISHED = "https://ademilhann.github.io/sf-scaffold/";
+const IN_REPOSITORY = /https:\/\/github\.com\/ademilhann\/sf-scaffold\/blob\/main\/([^"#)\s]+)/g;
 
 const localFilesIn = (html) =>
   [...html.matchAll(/(?:src|srcset|href|poster|content)="([^"]+)"/g)]

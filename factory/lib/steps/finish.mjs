@@ -5,7 +5,7 @@ import { nameOf, protectBranch } from "./github.mjs";
 import { doneWhen, optional } from "./state.mjs";
 
 const GROUP = "Finish";
-const SCAFFOLD = /monorepo-scaffold(\.git)?$/;
+const SCAFFOLD = /sf-scaffold(\.git)?$/;
 const PLUGINS = {
   codex: "In Codex open /plugins, search for superpowers and install it. Then trust the hooks of this repository with /hooks.",
   cursor: "In the agent chat of Cursor run /add-plugin superpowers.",
@@ -70,7 +70,7 @@ const push = async (session) => {
   const { git, github, config } = facts;
   const address = `https://github.com/${nameOf(config)}.git`;
   if (!git.remote) run("git", ["remote", "add", "origin", address]);
-  else if (SCAFFOLD.test(git.remote) && !nameOf(config).endsWith("/monorepo-scaffold")) run("git", ["remote", "set-url", "origin", address]);
+  else if (SCAFFOLD.test(git.remote) && !nameOf(config).endsWith("/sf-scaffold")) run("git", ["remote", "set-url", "origin", address]);
   const isProtected = github.hasRules && git.branch === config.repository.default_branch;
   if (!isProtected) {
     prompt.tell(`Pushes ${git.branch} to ${nameOf(config)}.\n`);

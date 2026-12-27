@@ -25,4 +25,4 @@ make help            # everything else, including make dev-<unit>
 - [Documentation](doc/README.md): start with [what a software factory is](doc/start/software-factory.md), then find [your part](doc/README.md#your-part)
 - [Every rule of the factory](factory.yml)
 
-Built with [monorepo-scaffold](https://github.com/ademilhann/monorepo-scaffold).
+Built with [sf-scaffold](https://github.com/ademilhann/sf-scaffold).

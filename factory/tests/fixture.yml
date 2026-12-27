@@ -1,5 +1,5 @@
 version: 1
-product: { name: ms, title: Monorepo Scaffold, package: com.ms }
+product: { name: ms, title: SF Scaffold, package: com.ms }
 repository: { owner: octo, name: ms, default_branch: main, approvers: [octo] }
 agents: { tools: [claude, codex, cursor], ci_runner: claude, bot_login: ms-bot, superpowers: true }
 registry: { provider: ghcr }

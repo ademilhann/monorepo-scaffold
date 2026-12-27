@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 
 const GITHUB_REMOTE = /github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?$/;
-const SCAFFOLD = "monorepo-scaffold";
+const SCAFFOLD = "sf-scaffold";
 const AGENT_TRACES = {
   claude: { command: "claude", home: ".claude", inside: ["CLAUDECODE"] },
   codex: { command: "codex", home: ".codex", inside: ["CODEX_SANDBOX", "CODEX_THREAD_ID"] },

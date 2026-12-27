@@ -33,7 +33,7 @@ test("a secret is saved on its own line and read back", () => {
 test("the repository comes from the remote, but never the scaffold itself", () => {
   assert.deepEqual(repositoryFrom("git@github.com:octo/shop.git"), { owner: "octo", name: "shop" });
   assert.deepEqual(repositoryFrom("https://github.com/octo/shop"), { owner: "octo", name: "shop" });
-  assert.equal(repositoryFrom("https://github.com/octo/monorepo-scaffold.git").name, "");
+  assert.equal(repositoryFrom("https://github.com/octo/sf-scaffold.git").name, "");
 });
 
 test("the agent that runs the wizard wins over the ones that are only installed", () => {

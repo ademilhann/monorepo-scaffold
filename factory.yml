@@ -13,7 +13,7 @@ version: 1
 
 product:
   name: ms
-  title: Monorepo Scaffold
+  title: SF Scaffold
   description: A monorepo with its software factory built in
   # Root of every Kotlin package and mobile bundle id: the module ms-api becomes com.ms.api.
   package: com.ms

@@ -10,7 +10,7 @@ Maven, Go, or Python 3.13. `make doctor` tells you what is missing. On Windows, 
 On GitHub choose **Use this template**, create your repository and clone it. Or without GitHub:
 
 ```bash
-git clone --depth 1 https://github.com/ademilhann/monorepo-scaffold my-product
+git clone --depth 1 https://github.com/ademilhann/sf-scaffold my-product
 cd my-product && rm -rf .git && git init -b main
 ```
 

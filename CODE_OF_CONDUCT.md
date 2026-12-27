@@ -6,5 +6,5 @@ In short: be kind, assume good intent, criticise the work and not the person, an
 discriminating. It applies everywhere the project is discussed.
 
 Report a problem to the maintainers through a
-[private report](https://github.com/ademilhann/monorepo-scaffold/security/advisories/new) that starts with "Conduct". They keep who
+[private report](https://github.com/ademilhann/sf-scaffold/security/advisories/new) that starts with "Conduct". They keep who
 reported it to themselves, and may correct, warn, or ban for a time or for good.

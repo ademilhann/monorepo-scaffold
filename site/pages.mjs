@@ -2,7 +2,7 @@ import path from "node:path";
 import { Marked } from "marked";
 import { anchorOf, sectionsOf, withoutNavigation } from "../factory/lib/docs.mjs";
 
-const REPOSITORY = "https://github.com/ademilhann/monorepo-scaffold";
+const REPOSITORY = "https://github.com/ademilhann/sf-scaffold";
 const WORDS_PER_MINUTE = 220;
 const NOTICE = /^\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/;
 const NOTICE_NAMES = { NOTE: "Note", TIP: "Tip", IMPORTANT: "Important", WARNING: "Careful", CAUTION: "Careful" };
@@ -104,7 +104,7 @@ const shell = ({ title, description, file, toRoot, menu, body, kind }) => `<!doc
     <a class="skip" href="#text">Skip to the text</a>
     <header class="bar">
       <button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">Contents</button>
-      <a class="name" href="${toRoot}index.html"><span class="horizon" aria-hidden="true"><span></span></span>Monorepo Scaffold</a>
+      <a class="name" href="${toRoot}index.html"><span class="horizon" aria-hidden="true"><span></span></span>SF Scaffold</a>
       <button type="button" class="search-button"><span>Search</span> <kbd>/</kbd></button>
       <button type="button" class="time" aria-label="Switch between day and night"></button>
       <a class="source" href="${REPOSITORY}">GitHub</a>
@@ -133,7 +133,7 @@ export const documentPage = (contents, pages, page) => {
     ? `<nav class="outline" aria-label="On this page"><h2>On this page</h2><ul>${headings.map(({ title, anchor }) => `<li><a href="#${anchor}">${escaped(title)}</a></li>`).join("")}</ul></nav>`
     : "";
   return shell({
-    title: `${page.title}, Monorepo Scaffold`,
+    title: `${page.title}, SF Scaffold`,
     description: page.summary,
     file: page.file,
     toRoot,
@@ -161,7 +161,7 @@ export const contentsPage = (contents, pages) => {
     return `<section><h2 id="${anchorOf(title)}">${escaped(title)}</h2><ul>${items.join("")}</ul></section>`;
   });
   return shell({
-    title: "Documentation, Monorepo Scaffold",
+    title: "Documentation, SF Scaffold",
     description: "How the software factory works, what your part in it is, and every setting",
     file: "README.md",
     toRoot: "../",
