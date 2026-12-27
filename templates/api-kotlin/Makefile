@@ -4,6 +4,14 @@ SHELL := bash
 .DELETE_ON_ERROR:
 MAKEFLAGS += --warn-undefined-variables --no-builtin-rules --no-print-directory
 
+# Maven runs on the JDK the pom asks for, wherever it is installed, whatever JAVA_HOME says.
+JAVA_VERSION := $(shell sed -nE 's|.*<java.version>([0-9]+)</java.version>.*|\1|p' pom.xml)
+JDK_FINDER := $(firstword $(wildcard ../../../scripts/env/jdk.sh ../../scripts/env/jdk.sh))
+JDK := $(if $(JDK_FINDER),$(shell bash $(JDK_FINDER) $(JAVA_VERSION)))
+ifneq ($(JDK),)
+export JAVA_HOME := $(JDK)
+endif
+
 .PHONY: help
 help: ## Show this list
 	@awk 'BEGIN { FS = ":.*?## " } /^[a-zA-Z0-9_-]+:.*?## / { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)

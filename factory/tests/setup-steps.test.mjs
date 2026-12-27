@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -169,4 +169,21 @@ test("Railway gets the services it lacks, and factory.yml their ids", async () =
   assert.equal(office.service_id, "new-shop-ui-back-office");
   assert.equal(facts.memory.value("RAILWAY_TOKEN"), "token");
   assert.equal(asked.filter((query) => query.includes("serviceCreate")).length, 1);
+});
+
+test("a JDK that is there is done, a missing one is downloaded in the version of factory.yml", async () => {
+  const withJava = (line) => ({ ...finished, raw: { ...raw, ci: { ...raw.ci, toolchains: { ...raw.ci.toolchains, java: "91" } } }, tools: toolsFrom(line) });
+  assert.equal(stepOf(withJava("ok\tjava\tJDK 91, in /jdk\t"), "tool-java"), undefined);
+
+  const bin = mkdtempSync(path.join(root, "bin-"));
+  writeFileSync(path.join(bin, "brew"), "#!/bin/sh\n");
+  chmodSync(path.join(bin, "brew"), 0o755);
+  const earlier = process.env.PATH;
+  process.env.PATH = `${bin}:${earlier}`;
+  const started = [];
+  const step = stepOf(withJava("fail\tjava\tJDK 91 is not installed\tinstall it"), "tool-java");
+  await step.run({ prompt: { tell: () => {}, confirm: async () => true }, run: (command, args) => started.push([command, ...args].join(" ")) });
+  process.env.PATH = earlier;
+  assert.equal(step.state, "missing");
+  assert.deepEqual(started, ["brew install --cask temurin@91"]);
 });

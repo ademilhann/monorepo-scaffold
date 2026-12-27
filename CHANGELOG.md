@@ -11,4 +11,5 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - Deploy to Kubernetes, Railway and Coolify, with a watch and an automatic rollback.
 - Agents, skills and guards for Claude Code, Codex and Cursor.
 - The wizard: `make init` asks and explains, `make init-doctor` shows what is missing and sets it up with you, `make add-project` adds projects.
+- `make` finds the JDK a Kotlin project asks for among the installed ones, and `make init-doctor` downloads it when it is missing.
 - A guide with an example for the AI assistant: a support helper of a shop.

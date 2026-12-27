@@ -77,16 +77,15 @@ check_node() {
 }
 
 check_java() {
-  local expected have
+  local expected home have
   expected="$(factory .ci.toolchains.java)"
   need mvn "install Maven, for example: brew install maven"
-  has mvn || return
-  have="$(mvn -v 2> /dev/null | sed -nE 's/^Java version: ([0-9]+).*/\1/p')"
-  if [[ "$have" == "$expected" ]]; then
-    pass java "Maven builds on JDK ${have}"
-  else
-    fail java "Maven builds on JDK ${have:-unknown}, CI uses ${expected}" "point JAVA_HOME at a JDK ${expected} and restart the terminal and the IDE"
+  if home="$(bash "${SCRIPT_DIR}/jdk.sh" "$expected")"; then
+    pass java "JDK ${expected}, in ${home}"
+    return
   fi
+  have="$(java -version 2>&1 | sed -nE 's/.*version "([0-9]+).*/\1/p' | head -1)"
+  fail java "JDK ${expected} is not installed${have:+, this computer has ${have}}" "install JDK ${expected}: https://adoptium.net/temurin/releases/?version=${expected}"
 }
 
 check_python() {

@@ -14,7 +14,7 @@
 | The rollout never gets ready | `kubectl describe pod` in the namespace: often a missing value in `<unit>-env` or too little memory |
 | Every release waits | an open issue with `release-lock`. Fix the cause, close it through a pull request with `Closes #<number>` |
 | An app update reached nobody | `make <project>-ota-precheck` |
-| Maven builds on the wrong JDK | `make doctor`, then restart the terminal and the IDE |
+| Maven builds on the wrong JDK | `make` finds the right JDK by itself once it is installed: `make init-doctor` installs it. For `mvn` typed by hand and for the IDE, set `JAVA_HOME` to the folder `make doctor` shows |
 
 ## Production is down now
 1. A release in the last minutes? Wait for its comment: the rollback is on its way.

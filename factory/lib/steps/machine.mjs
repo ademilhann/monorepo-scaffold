@@ -10,25 +10,25 @@ const cask = (name) => ["brew", ["install", "--cask", name]];
 const apt = (...names) => [["sudo", ["apt-get", "install", "-y", ...names]]];
 const npm = (name) => [["npm", ["install", "--global", name]]];
 
-const INSTALLERS = {
+const installersFor = ({ java, python }) => ({
   brew: {
     git: brew("git"), make: brew("make"), jq: brew("jq"), gh: brew("gh"), gitleaks: brew("gitleaks"), go: brew("go"), curl: brew("curl"),
-    kubectl: brew("kubernetes-cli"), docker: [cask("docker-desktop")], mvn: brew("maven"), java: [cask("temurin@25")], python3: brew("python@3.13"),
+    kubectl: brew("kubernetes-cli"), docker: [cask("docker-desktop")], mvn: brew("maven"), java: [cask(`temurin@${java}`)], python3: brew(`python@${python}`),
   },
-  "apt-get": { git: apt("git"), make: apt("make"), jq: apt("jq"), gh: apt("gh"), curl: apt("curl"), docker: apt("docker.io"), mvn: apt("maven"), java: apt("openjdk-25-jdk-headless"), python3: apt("python3", "python3-venv") },
+  "apt-get": { git: apt("git"), make: apt("make"), jq: apt("jq"), gh: apt("gh"), curl: apt("curl"), docker: apt("docker.io"), mvn: apt("maven"), java: apt(`openjdk-${java}-jdk-headless`), python3: apt("python3", "python3-venv") },
   npm: { claude: npm("@anthropic-ai/claude-code"), codex: npm("@openai/codex") },
-};
+});
 
-const installerOf = async (tool) => {
-  for (const [manager, commands] of Object.entries(INSTALLERS)) {
+const installerOf = async (tool, toolchains) => {
+  for (const [manager, commands] of Object.entries(installersFor(toolchains))) {
     if (commands[tool] && (await probe(manager, ["--version"])).ok) return commands[tool];
   }
   return [];
 };
 
-const install = ({ id, text, fix }) => async ({ prompt, run }) => {
+const install = ({ id, text, fix }, toolchains) => async ({ prompt, run }) => {
   prompt.tell(`\n${text}\n  ${fix}\n`);
-  const commands = await installerOf(id);
+  const commands = await installerOf(id, toolchains);
   if (commands.length === 0) return prompt.tell("Install it as described above, then come back: this list looks again.");
   const spoken = commands.map(([command, args]) => [command, ...args].join(" ")).join(" && ");
   if (!(await prompt.confirm(`Run ${spoken}?`))) return undefined;
@@ -48,7 +48,7 @@ const toolSteps = (facts) => {
         group: GROUP,
         title: `Install ${tool.id}`,
         status: () => (tool.state === "fail" || NEEDED.has(tool.id) ? missing(tool.text) : optional(tool.text)),
-        run: install(tool),
+        run: install(tool, facts.raw.ci.toolchains),
       })),
   ];
 };
