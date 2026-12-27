@@ -103,7 +103,7 @@ refute() {
 stub_npx "" 'var x=1' 0 absent
 out="$(run_subject)"; code=$?
 check "genuinely absent variable fails" 1 "no EXPO_PUBLIC_API_URL" "$out" "$code"
-check "genuinely absent variable advises env:create" 1 "env:create" "$out" "$code"
+check "genuinely absent variable advises env:set" 1 "env:set" "$out" "$code"
 
 stub_npx "https://api.example.com" 'baseUrl:"https://api.example.com"'
 out="$(run_subject)"; code=$?
@@ -120,17 +120,17 @@ check "unresolvable environment fails" 1 "could not read" "$out" "$code"
 stub_npx "" 'var x=1' 0 present
 out="$(run_subject)"; code=$?
 check "listed-but-unresolved reports a failed read" 1 "failed read" "$out" "$code"
-refute "listed-but-unresolved never advises env:create" "env:create" "$out"
+refute "listed-but-unresolved never advises env:set" "env:set" "$out"
 
 stub_npx "" 'var x=1' 0 secret
 out="$(run_subject)"; code=$?
 check "secret visibility is diagnosed" 1 "SECRET" "$out" "$code"
-refute "secret visibility never advises env:create" "env:create" "$out"
+refute "secret visibility never advises env:set" "env:set" "$out"
 
 stub_npx "" 'var x=1' 0 fail
 out="$(run_subject)"; code=$?
 check "unverifiable empty read fails" 1 "could not" "$out" "$code"
-refute "unverifiable empty read never advises env:create" "env:create" "$out"
+refute "unverifiable empty read never advises env:set" "env:set" "$out"
 
 stub_npx "" 'baseUrl:"https://api.example.com"' 0 absent "" "https://api.example.com"
 out="$(run_subject)"; code=$?

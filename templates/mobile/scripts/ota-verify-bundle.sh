@@ -85,7 +85,7 @@ if [[ -z "$api_url" ]]; then
   if [[ -z "$visibility" ]]; then
     echo "::error::the '$environment' environment has no EXPO_PUBLIC_API_URL."
     echo "::error::An OTA published from it reaches devices that can call nothing."
-    echo "::error::Fix: eas env:create --environment $environment --name EXPO_PUBLIC_API_URL \\"
+    echo "::error::Fix: eas env:set $environment --name EXPO_PUBLIC_API_URL \\"
     echo "::error::       --value <url> --visibility plaintext"
     exit 1
   fi
