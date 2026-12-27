@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Step } from "../model";
-import { clockOf, joinedSteps, stepText } from "../view";
+import type { Step } from "@/model";
+import { clockOf, joinedSteps, stepText } from "@/view";
 
 const LATEST = 6;
 

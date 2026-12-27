@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { Message } from "../../src/model";
-import { Lines } from "../../src/parts/Lines";
-import { Said } from "../../src/parts/Said";
+import type { Message } from "@/model";
+import { Lines } from "@/parts/Lines";
+import { Said } from "@/parts/Said";
 
 afterEach(cleanup);
 

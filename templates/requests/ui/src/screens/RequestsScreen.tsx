@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
-import { goTo, usePolled, useTask } from "../hooks";
-import type { Card, News, Place, Said, User } from "../model";
-import { FolderTools } from "../parts/FolderTools";
-import { Loading } from "../parts/Loading";
-import { MovableRow } from "../parts/MovableRow";
-import { Problem } from "../parts/Problem";
-import { SearchBar } from "../parts/SearchBar";
-import { Shelves } from "../parts/Shelves";
-import { SimilarRequests } from "../parts/SimilarRequests";
-import { Writer } from "../parts/Writer";
-import { emptyText, groupsOf, isSearching, NO_SEARCH, searched, type Shelf, waitingFirst } from "../view";
+import { api } from "@/api";
+import { goTo, usePolled, useTask } from "@/hooks";
+import type { Card, News, Place, Said, User } from "@/model";
+import { FolderTools } from "@/parts/FolderTools";
+import { Loading } from "@/parts/Loading";
+import { MovableRow } from "@/parts/MovableRow";
+import { Problem } from "@/parts/Problem";
+import { SearchBar } from "@/parts/SearchBar";
+import { Shelves } from "@/parts/Shelves";
+import { SimilarRequests } from "@/parts/SimilarRequests";
+import { Writer } from "@/parts/Writer";
+import { emptyText, groupsOf, isSearching, NO_SEARCH, searched, type Shelf, waitingFirst } from "@/view";
 
 const ENOUGH_TO_SEARCH = 5;
 const SHOWN_WAITING = 3;

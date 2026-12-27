@@ -1,4 +1,4 @@
-import type { Station } from "../view";
+import type { Station } from "@/view";
 
 export function Path({ stations }: { stations: Station[] }) {
   return (

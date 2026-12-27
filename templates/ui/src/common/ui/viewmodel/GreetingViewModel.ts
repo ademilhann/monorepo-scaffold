@@ -1,5 +1,5 @@
-import { ViewModel } from "../../core/mvvm/ViewModel";
-import type { GreetUseCase } from "../../domain/usecase/GreetUseCase";
+import { ViewModel } from "@shared/core/mvvm/ViewModel";
+import type { GreetUseCase } from "@shared/domain/usecase/GreetUseCase";
 
 export type GreetingState = { readonly title: string; readonly isLoading: boolean };
 

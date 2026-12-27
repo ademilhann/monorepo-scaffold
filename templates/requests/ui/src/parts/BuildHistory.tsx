@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { api } from "../api";
-import type { Step } from "../model";
-import { durationOf } from "../view";
-import { Activity } from "./Activity";
-import { Loading } from "./Loading";
-import { Problem } from "./Problem";
+import { api } from "@/api";
+import type { Step } from "@/model";
+import { durationOf } from "@/view";
+import { Activity } from "@/parts/Activity";
+import { Loading } from "@/parts/Loading";
+import { Problem } from "@/parts/Problem";
 
 interface Props {
   id: number;

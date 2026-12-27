@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-import { useOutOfSight } from "../hooks";
-import { UpIcon } from "./Icons";
+import { useOutOfSight } from "@/hooks";
+import { UpIcon } from "@/parts/Icons";
 
 const goUp = () => {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

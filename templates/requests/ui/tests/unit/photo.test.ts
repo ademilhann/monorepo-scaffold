@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitted } from "../../src/photo";
+import { fitted } from "@/photo";
 
 it("makes a large photo smaller and leaves a small one alone", () => {
   expect(fitted(4032, 3024)).toEqual({ width: 1568, height: 1176 });

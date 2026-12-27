@@ -1,4 +1,4 @@
-import type { Greeting, GreetingRepository } from "../../domain/greeting/Greeting";
+import type { Greeting, GreetingRepository } from "@shared/domain/greeting/Greeting";
 
 type HttpResponse = { readonly ok: boolean; readonly status: number; json(): Promise<unknown> };
 export type HttpGet = (url: string) => Promise<HttpResponse>;

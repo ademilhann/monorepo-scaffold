@@ -17,4 +17,5 @@ Without `ANTHROPIC_API_KEY` a scripted agent answers, so it runs and tests cost 
 - Another provider is another implementation of `request.Agent`. No other package may know a provider.
 - Text from a model is data: the chat renders it as text, never as markup, and nothing executes it.
 - There is no sign-in. Add one, and a limit per person, before the address is public: every message costs money.
+- Imports in `ui` start with `@/`, which is `ui/src`. A relative path fails the tests.
 - `make dev-ui` serves the chat with hot reload next to a running server.

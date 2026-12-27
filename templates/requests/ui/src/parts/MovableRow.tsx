@@ -1,8 +1,8 @@
 import { type DragEvent, useState } from "react";
-import type { Card, Folder, Place } from "../model";
-import { movesOf } from "../view";
-import { MoreIcon } from "./Icons";
-import { RequestRow } from "./RequestRow";
+import type { Card, Folder, Place } from "@/model";
+import { movesOf } from "@/view";
+import { MoreIcon } from "@/parts/Icons";
+import { RequestRow } from "@/parts/RequestRow";
 
 interface Props {
   card: Card;

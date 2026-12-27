@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api } from "@/api";
 
 const WORKER = "/sw.js";
 const WANTED = "requests-notify:";

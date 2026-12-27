@@ -2,9 +2,9 @@ import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
 
-const SOURCE = path.resolve(import.meta.dirname, "../../src");
+const PROJECT = path.resolve(import.meta.dirname, "../..");
 const IMPORT = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
-const ALIASES: Record<string, string> = { "@shared/": "common/", "@di/": "di/" };
+const ALIASES: Record<string, string> = { "@shared/": "common/", "@di/": "di/", "@ui/": "ui/" };
 
 const ALLOWED: Record<string, string[]> = {
   "common/core": [],
@@ -16,7 +16,7 @@ const ALLOWED: Record<string, string[]> = {
 const REACT_RING = "common/ui/react";
 const EVERYTHING_SHARED = [...Object.keys(ALLOWED), "di"];
 
-const files = globSync("{common,di,ui}/**/*.{ts,tsx}", { cwd: SOURCE }).map((file) => file.split(path.sep).join("/"));
+const files = globSync("{common,di,ui}/**/*.{ts,tsx}", { cwd: `${PROJECT}/src` }).map((file) => file.split(path.sep).join("/"));
 
 const ringOf = (file: string): string => {
   if (file.startsWith(`${REACT_RING}/`)) return REACT_RING;
@@ -24,14 +24,15 @@ const ringOf = (file: string): string => {
   return first === "di" ? first : `${first}/${second}`;
 };
 
-const resolved = (file: string, name: string): string => {
+const resolved = (name: string): string => {
   const alias = Object.keys(ALIASES).find((prefix) => name.startsWith(prefix));
-  if (alias) return ALIASES[alias] + name.slice(alias.length);
-  return name.startsWith(".") ? path.posix.join(path.posix.dirname(file), name) : `package:${name}`;
+  return alias ? ALIASES[alias] + name.slice(alias.length) : `package:${name}`;
 };
 
-const importsOf = (file: string): string[] =>
-  [...readFileSync(path.join(SOURCE, file), "utf8").matchAll(IMPORT)].map(([, name]) => resolved(file, name));
+const namesIn = (file: string): string[] =>
+  [...readFileSync(path.join(PROJECT, file), "utf8").matchAll(IMPORT)].map(([, name]) => name);
+
+const importsOf = (file: string): string[] => namesIn(`src/${file}`).map(resolved);
 
 const isAllowed = (file: string, used: string): boolean => {
   const from = ringOf(file);
@@ -55,4 +56,13 @@ test("a view file never reaches past its view model", () => {
     .filter((file) => file.endsWith(".tsx"))
     .filter((file) => importsOf(file).some((used) => /^common\/(infra|domain\/usecase)\//.test(used)));
   expect(reaching).toEqual([]);
+});
+
+test("every import names its folder, none is relative", () => {
+  const relative = globSync("{src,tests}/**/*.{ts,tsx}", { cwd: PROJECT }).flatMap((file) =>
+    namesIn(file)
+      .filter((name) => name.startsWith("."))
+      .map((name) => `${file} imports ${name}`),
+  );
+  expect(relative).toEqual([]);
 });

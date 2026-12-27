@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { taken } from "../../src/files";
+import { taken } from "@/files";
 
 const file = (name: string, type = "", size = 1) => new File([new Uint8Array(size)], name, { type });
 

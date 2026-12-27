@@ -8,7 +8,8 @@
     "types": ["node"],
     "paths": {
       "@shared/*": ["./src/common/*"],
-      "@di/*": ["./src/di/*"]
+      "@di/*": ["./src/di/*"],
+      "@ui/*": ["./src/ui/*"]
     },
     "strict": true,
     "noUnusedLocals": true,

@@ -1,8 +1,8 @@
 import { type DragEvent, useState } from "react";
-import type { Card, Folder, Place } from "../model";
-import { cardsOn, isSameShelf, pathOf, placeOn, type Shelf, shelvesOf, waitsForMe } from "../view";
-import { Link } from "./Link";
-import { NameForm } from "./NameForm";
+import type { Card, Folder, Place } from "@/model";
+import { cardsOn, isSameShelf, pathOf, placeOn, type Shelf, shelvesOf, waitsForMe } from "@/view";
+import { Link } from "@/parts/Link";
+import { NameForm } from "@/parts/NameForm";
 
 interface Props {
   shelf: Shelf;

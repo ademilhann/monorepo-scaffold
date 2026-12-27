@@ -1,7 +1,7 @@
-import type { User } from "../model";
-import { shelfAt } from "../view";
-import { BellIcon } from "./Icons";
-import { Link } from "./Link";
+import type { User } from "@/model";
+import { shelfAt } from "@/view";
+import { BellIcon } from "@/parts/Icons";
+import { Link } from "@/parts/Link";
 
 const EVERYONE = [
   { path: "/", label: "Requests" },

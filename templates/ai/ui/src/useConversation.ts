@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadMessages, type Message, sendMessage } from "./conversation";
+import { loadMessages, type Message, sendMessage } from "@/conversation";
 
 const GREETING: Message = { role: "assistant", text: "Hello World" };
 

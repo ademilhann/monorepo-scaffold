@@ -1,26 +1,26 @@
 import { Fragment, useCallback, useRef, useState } from "react";
-import { type Action, api } from "../api";
-import { hasDraft } from "../draft";
-import { goTo, useNewest, usePolled, useTask } from "../hooks";
-import type { Message, Said as Words, User } from "../model";
-import { Activity } from "../parts/Activity";
-import { Answers } from "../parts/Answers";
-import { Approved } from "../parts/Approved";
-import { BuildHistory } from "../parts/BuildHistory";
-import { CloseRequest } from "../parts/CloseRequest";
-import { Decision } from "../parts/Decision";
-import { Delivery } from "../parts/Delivery";
-import { BackIcon, DownIcon } from "../parts/Icons";
-import { Link } from "../parts/Link";
-import { Loading } from "../parts/Loading";
-import { NoticeOffer } from "../parts/NoticeOffer";
-import { Path } from "../parts/Path";
-import { Problem } from "../parts/Problem";
-import { Said } from "../parts/Said";
-import { ToTop } from "../parts/ToTop";
-import type { Sheet } from "../parts/Viewer";
-import { Writer } from "../parts/Writer";
-import { withMark } from "../photo";
+import { type Action, api } from "@/api";
+import { hasDraft } from "@/draft";
+import { goTo, useNewest, usePolled, useTask } from "@/hooks";
+import type { Message, Said as Words, User } from "@/model";
+import { Activity } from "@/parts/Activity";
+import { Answers } from "@/parts/Answers";
+import { Approved } from "@/parts/Approved";
+import { BuildHistory } from "@/parts/BuildHistory";
+import { CloseRequest } from "@/parts/CloseRequest";
+import { Decision } from "@/parts/Decision";
+import { Delivery } from "@/parts/Delivery";
+import { BackIcon, DownIcon } from "@/parts/Icons";
+import { Link } from "@/parts/Link";
+import { Loading } from "@/parts/Loading";
+import { NoticeOffer } from "@/parts/NoticeOffer";
+import { Path } from "@/parts/Path";
+import { Problem } from "@/parts/Problem";
+import { Said } from "@/parts/Said";
+import { ToTop } from "@/parts/ToTop";
+import type { Sheet } from "@/parts/Viewer";
+import { Writer } from "@/parts/Writer";
+import { withMark } from "@/photo";
 import {
   buildNoteOf,
   canContinue,
@@ -33,7 +33,7 @@ import {
   stationsOf,
   statusText,
   toneOf,
-} from "../view";
+} from "@/view";
 
 const APPROVAL = {
   summary: { action: "approve", text: "Approve the summary" },

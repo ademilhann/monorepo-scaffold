@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { forgetDrafts, hasDraft } from "../../src/draft";
+import { forgetDrafts, hasDraft } from "@/draft";
 
 afterEach(() => localStorage.clear());
 

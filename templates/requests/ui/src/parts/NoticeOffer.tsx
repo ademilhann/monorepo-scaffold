@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { isPostponed, postpone, type PushState, pushState, turnOn } from "../push";
-import { useTask } from "../hooks";
-import { InstallSteps } from "./InstallSteps";
-import { Problem } from "./Problem";
+import { isPostponed, postpone, type PushState, pushState, turnOn } from "@/push";
+import { useTask } from "@/hooks";
+import { InstallSteps } from "@/parts/InstallSteps";
+import { Problem } from "@/parts/Problem";
 
 export function NoticeOffer({ login, explain }: { login: string; explain: (error: unknown) => string }) {
   const [state, setState] = useState<PushState | null>(null);

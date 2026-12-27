@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { api, CallError } from "./api";
-import { titleWith, waitsForMe } from "./view";
+import { api, CallError } from "@/api";
+import { titleWith, waitsForMe } from "@/view";
 
 const POLL_EVERY = 2000;
 const MOVED = "ms-requests-moved";

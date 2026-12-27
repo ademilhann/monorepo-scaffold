@@ -1,5 +1,5 @@
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import type { Palette } from "./palette";
+import type { Palette } from "@ui/kit/palette";
 
 type Props = { readonly palette: Palette };
 

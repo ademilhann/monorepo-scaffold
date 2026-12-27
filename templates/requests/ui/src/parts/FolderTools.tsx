@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Folder } from "../model";
-import { NameForm } from "./NameForm";
+import type { Folder } from "@/model";
+import { NameForm } from "@/parts/NameForm";
 
 interface Props {
   folder: Folder;

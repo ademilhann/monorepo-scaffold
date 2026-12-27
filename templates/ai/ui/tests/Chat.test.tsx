@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
-import { Chat } from "../src/Chat";
+import { Chat } from "@/Chat";
 
 const idle = { messages: [], isBusy: false, problem: "", send: async () => {} };
 

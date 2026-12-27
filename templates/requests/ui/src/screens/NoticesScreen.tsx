@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
-import { usePolled, useTask } from "../hooks";
-import type { NoticeChoice, User } from "../model";
-import { InstallSteps } from "../parts/InstallSteps";
-import { Problem } from "../parts/Problem";
-import { type PushState, pushState, turnOff, turnOn } from "../push";
-import { NOTICE_TEXT } from "../view";
+import { api } from "@/api";
+import { usePolled, useTask } from "@/hooks";
+import type { NoticeChoice, User } from "@/model";
+import { InstallSteps } from "@/parts/InstallSteps";
+import { Problem } from "@/parts/Problem";
+import { type PushState, pushState, turnOff, turnOn } from "@/push";
+import { NOTICE_TEXT } from "@/view";
 
 const STATE_TEXT: Record<PushState, string> = {
   on: "This device gets notifications.",

@@ -1,4 +1,4 @@
-import type { Card, Device, Folder, Metrics, News, NoticeChoice, NoticeSettings, Page, Place, Said, Step, User, Verdict } from "./model";
+import type { Card, Device, Folder, Metrics, News, NoticeChoice, NoticeSettings, Page, Place, Said, Step, User, Verdict } from "@/model";
 
 const SIGNED_OUT = 401;
 const NO_CONTENT = 204;

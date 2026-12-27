@@ -16,6 +16,7 @@ One project, a shared kernel and any number of apps. `make dev APP=web` starts o
 - **The kernel is shared with the mobile app.** Outside `ui/react` it uses no DOM, no React and no package.
   `tsconfig.kernel.json` compiles it without the DOM.
 - A view reads `useViewModel(...)` and calls an action. It reaches no use case and no repository.
+- Imports use `@shared/`, `@ui/` and `@di/`, never a relative path. `tsconfig.json` is the only place that defines them.
 - One app never imports another.
 - `tests/unit` mirrors `src`; `architecture.test.ts` checks the rules above by reading the imports.
 - Every `VITE_*` value a build needs is an `ARG` in the `Dockerfile`, and is public.

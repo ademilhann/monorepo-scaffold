@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Card, Message, Metrics, Page, Status, Step } from "../../src/model";
+import type { Card, Message, Metrics, Page, Status, Step } from "@/model";
 import {
   buildNoteOf,
   canContinue,
@@ -29,7 +29,7 @@ import {
   toneOf,
   waitingFirst,
   waitsForMe,
-} from "../../src/view";
+} from "@/view";
 
 const card = (status: Status, more: Partial<Card> = {}): Card => ({
   id: 1,

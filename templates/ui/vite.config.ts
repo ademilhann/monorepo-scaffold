@@ -26,7 +26,7 @@ export default defineConfig({
   root: from(`src/ui/${APP}`),
   envDir: import.meta.dirname,
   plugins: [react(), versionFile()],
-  resolve: { alias: { "@shared": from("src/common"), "@di": from("src/di") } },
+  resolve: { tsconfigPaths: true },
   server: { port: PORT, strictPort: true },
   build: { outDir: from(`dist/${APP}`), emptyOutDir: true },
 });

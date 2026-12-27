@@ -1,7 +1,7 @@
-import { api } from "../api";
-import type { User } from "../model";
-import { CredentialsForm } from "../parts/CredentialsForm";
-import { Door } from "../parts/Door";
+import { api } from "@/api";
+import type { User } from "@/model";
+import { CredentialsForm } from "@/parts/CredentialsForm";
+import { Door } from "@/parts/Door";
 
 export function SignInScreen({ onDone }: { onDone: (user: User) => void }) {
   return (

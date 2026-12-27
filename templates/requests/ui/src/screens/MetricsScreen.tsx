@@ -1,9 +1,9 @@
-import { api } from "../api";
-import { usePolled } from "../hooks";
-import type { Figure } from "../view";
-import { Bars } from "../parts/Bars";
-import { Problem } from "../parts/Problem";
-import { dollars, figuresOf, monthBars, peopleBars, spentShare, stageBars, statusCounts } from "../view";
+import { api } from "@/api";
+import { usePolled } from "@/hooks";
+import type { Figure } from "@/view";
+import { Bars } from "@/parts/Bars";
+import { Problem } from "@/parts/Problem";
+import { dollars, figuresOf, monthBars, peopleBars, spentShare, stageBars, statusCounts } from "@/view";
 
 function Figures({ figures }: { figures: Figure[] }) {
   return (

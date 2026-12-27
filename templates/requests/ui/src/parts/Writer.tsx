@@ -1,11 +1,11 @@
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
-import { api } from "../api";
-import { useDraft } from "../draft";
-import { CHOOSABLE, isPhoto, MOST_FILES, taken } from "../files";
-import type { Said } from "../model";
-import { shrink } from "../photo";
-import { ClipIcon, CloseIcon, FileIcon, SendIcon } from "./Icons";
-import { Problem } from "./Problem";
+import { api } from "@/api";
+import { useDraft } from "@/draft";
+import { CHOOSABLE, isPhoto, MOST_FILES, taken } from "@/files";
+import type { Said } from "@/model";
+import { shrink } from "@/photo";
+import { ClipIcon, CloseIcon, FileIcon, SendIcon } from "@/parts/Icons";
+import { Problem } from "@/parts/Problem";
 
 interface Props {
   label: string;

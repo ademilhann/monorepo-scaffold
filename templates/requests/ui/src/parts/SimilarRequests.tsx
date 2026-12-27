@@ -1,6 +1,6 @@
-import type { Card, News } from "../model";
-import { similarTo } from "../view";
-import { Link } from "./Link";
+import type { Card, News } from "@/model";
+import { similarTo } from "@/view";
+import { Link } from "@/parts/Link";
 
 export function SimilarRequests({ text, cards, news }: { text: string; cards: Card[]; news: News[] }) {
   const similar = similarTo(text, cards, news);

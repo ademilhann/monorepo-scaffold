@@ -13,6 +13,7 @@ API; without it the greeting is made locally.
 | `src/di` | wires everything |
 | `app` | the routes of expo-router, one line each |
 
+- Imports use the names in `tsconfig.json`, never a relative path.
 - Use cases and view models come from the kernel. Nothing from `@shared/ui/react` or a `web` folder: that code needs
   the React of the other project or a browser.
 - `make build` bundles both platforms and catches what types and tests let through.

@@ -1,6 +1,6 @@
-import type { Question } from "../model";
-import { LET_AGENT_DECIDE } from "../view";
-import { ForwardIcon } from "./Icons";
+import type { Question } from "@/model";
+import { LET_AGENT_DECIDE } from "@/view";
+import { ForwardIcon } from "@/parts/Icons";
 
 interface Props {
   question: Question;

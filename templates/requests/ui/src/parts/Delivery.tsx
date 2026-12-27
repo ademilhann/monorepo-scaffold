@@ -1,5 +1,5 @@
-import type { Outcome, Page, Verdict } from "../model";
-import { Lines } from "./Lines";
+import type { Outcome, Page, Verdict } from "@/model";
+import { Lines } from "@/parts/Lines";
 
 interface Props {
   page: Page;

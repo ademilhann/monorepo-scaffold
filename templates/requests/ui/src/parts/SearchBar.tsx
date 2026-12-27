@@ -1,6 +1,6 @@
-import type { Card } from "../model";
-import { ownersOf, type Search } from "../view";
-import { SearchIcon } from "./Icons";
+import type { Card } from "@/model";
+import { ownersOf, type Search } from "@/view";
+import { SearchIcon } from "@/parts/Icons";
 
 interface Props {
   search: Search;

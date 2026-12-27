@@ -1,4 +1,4 @@
-import type { Mark } from "./view";
+import type { Mark } from "@/view";
 
 const LONGEST_SIDE = 1568;
 const QUALITY = 0.86;

@@ -1,6 +1,6 @@
-import type { Card } from "../model";
-import { dayOf, stationsOf, statusText, toneOf } from "../view";
-import { Link } from "./Link";
+import type { Card } from "@/model";
+import { dayOf, stationsOf, statusText, toneOf } from "@/view";
+import { Link } from "@/parts/Link";
 
 export function RequestRow({ card, showOwner }: { card: Card; showOwner: boolean }) {
   return (

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { Mark } from "../view";
-import { Compare } from "./Compare";
-import { type Sheet, Viewer } from "./Viewer";
+import type { Mark } from "@/view";
+import { Compare } from "@/parts/Compare";
+import { type Sheet, Viewer } from "@/parts/Viewer";
 
 interface Props {
   pictures: Sheet[];

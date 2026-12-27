@@ -1,8 +1,8 @@
 import { type PointerEvent, type SubmitEvent, useEffect, useRef, useState, type WheelEvent } from "react";
-import type { Mark } from "../view";
-import { between, distance, moved, WHOLE_PICTURE, zoomed } from "../zoom";
-import { BackIcon, CloseIcon, ForwardIcon } from "./Icons";
-import { Problem } from "./Problem";
+import type { Mark } from "@/view";
+import { between, distance, moved, WHOLE_PICTURE, zoomed } from "@/zoom";
+import { BackIcon, CloseIcon, ForwardIcon } from "@/parts/Icons";
+import { Problem } from "@/parts/Problem";
 
 export interface Sheet {
   url: string;

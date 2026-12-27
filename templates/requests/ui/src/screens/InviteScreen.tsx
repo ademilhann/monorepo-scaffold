@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
-import { goTo } from "../hooks";
-import type { User } from "../model";
-import { CredentialsForm } from "../parts/CredentialsForm";
-import { Door } from "../parts/Door";
-import { Problem } from "../parts/Problem";
+import { api } from "@/api";
+import { goTo } from "@/hooks";
+import type { User } from "@/model";
+import { CredentialsForm } from "@/parts/CredentialsForm";
+import { Door } from "@/parts/Door";
+import { Problem } from "@/parts/Problem";
 
 export function InviteScreen({ token, onDone }: { token: string; onDone: (user: User) => void }) {
   const [name, setName] = useState<string | null>(null);

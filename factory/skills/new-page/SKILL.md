@@ -19,6 +19,9 @@ description: Step by step recipe for a new page, app or shared view model in the
 
 A view model that only one app uses goes under `common/ui/viewmodel/<app>/`, so a change releases that app alone.
 
+Imports name their folder: `@shared/…` for `src/common`, `@ui/…` for `src/ui`, `@di/…` for `src/di`. A relative import
+fails `make <project>-arch-check`.
+
 ## New app
 Copy `src/ui/<existing>` to `src/ui/<new>`, add `"<new>Version": "0.1.0"` to `package.json`, add the app to the
 project in `factory.yml` and run `make factory-sync`. It has its own version, release branch and address.

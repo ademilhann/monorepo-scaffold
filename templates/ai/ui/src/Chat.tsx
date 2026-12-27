@@ -1,5 +1,5 @@
-import "./chat.css";
-import type { Conversation } from "./useConversation";
+import "@/chat.css";
+import type { Conversation } from "@/useConversation";
 
 type Props = { readonly conversation: Conversation };
 

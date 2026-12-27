@@ -1,4 +1,4 @@
-import "./welcome.css";
+import "@shared/ui/react/welcome.css";
 
 type Props = {
   readonly title: string;

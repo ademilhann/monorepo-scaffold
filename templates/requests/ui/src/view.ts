@@ -1,4 +1,4 @@
-import type { Card, Folder, Message, Metrics, News, NoticeKind, Page, Place, Status, Step } from "./model";
+import type { Card, Folder, Message, Metrics, News, NoticeKind, Page, Place, Status, Step } from "@/model";
 
 export const LET_AGENT_DECIDE = "I don't know, you decide";
 export const KEEP_TALKING = "No, let's go on";

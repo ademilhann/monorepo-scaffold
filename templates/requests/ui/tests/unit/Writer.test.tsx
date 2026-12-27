@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { api } from "../../src/api";
-import type { Said } from "../../src/model";
-import { Writer } from "../../src/parts/Writer";
+import { api } from "@/api";
+import type { Said } from "@/model";
+import { Writer } from "@/parts/Writer";
 
 afterEach(() => {
   cleanup();

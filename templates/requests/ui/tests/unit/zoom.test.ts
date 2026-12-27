@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { moved, WHOLE_PICTURE, zoomed } from "../../src/zoom";
+import { moved, WHOLE_PICTURE, zoomed } from "@/zoom";
 
 it("keeps the point under the finger in place", () => {
   expect(zoomed(WHOLE_PICTURE, 2, { x: 100, y: 50 })).toEqual({ scale: 2, x: -100, y: -50 });

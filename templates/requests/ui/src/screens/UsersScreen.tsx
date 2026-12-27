@@ -1,8 +1,8 @@
 import { type SubmitEvent, useState } from "react";
-import { api } from "../api";
-import { usePolled, useTask } from "../hooks";
-import type { User } from "../model";
-import { Problem } from "../parts/Problem";
+import { api } from "@/api";
+import { usePolled, useTask } from "@/hooks";
+import type { User } from "@/model";
+import { Problem } from "@/parts/Problem";
 
 export function UsersScreen({ me, explain }: { me: User; explain: (error: unknown) => string }) {
   const { value: users, problem, replace } = usePolled(api.users, explain);

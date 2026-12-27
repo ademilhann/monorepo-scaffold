@@ -1,4 +1,4 @@
-import { Prose } from "./Prose";
+import { Prose } from "@/parts/Prose";
 
 export function Lines({ title, lines, warning }: { title: string; lines: string[] | null; warning?: boolean }) {
   return lines && lines.length > 0 ? (

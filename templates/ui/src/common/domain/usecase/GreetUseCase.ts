@@ -1,4 +1,4 @@
-import type { Greeting, GreetingRepository } from "../greeting/Greeting";
+import type { Greeting, GreetingRepository } from "@shared/domain/greeting/Greeting";
 
 export class GreetUseCase {
   readonly #repository: GreetingRepository;

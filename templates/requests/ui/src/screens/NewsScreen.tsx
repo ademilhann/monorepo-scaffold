@@ -1,9 +1,9 @@
-import { api } from "../api";
-import { usePolled } from "../hooks";
-import { Lines } from "../parts/Lines";
-import { Loading } from "../parts/Loading";
-import { Problem } from "../parts/Problem";
-import { dayOf } from "../view";
+import { api } from "@/api";
+import { usePolled } from "@/hooks";
+import { Lines } from "@/parts/Lines";
+import { Loading } from "@/parts/Loading";
+import { Problem } from "@/parts/Problem";
+import { dayOf } from "@/view";
 
 export function NewsScreen({ explain }: { explain: (error: unknown) => string }) {
   const { value: news, problem } = usePolled(api.news, explain);

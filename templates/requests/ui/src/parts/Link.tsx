@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
-import { goTo } from "../hooks";
+import { goTo } from "@/hooks";
 
 interface Props {
   to: string;

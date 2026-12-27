@@ -1,6 +1,6 @@
 import { type SubmitEvent, useState } from "react";
-import { useTask } from "../hooks";
-import { Problem } from "./Problem";
+import { useTask } from "@/hooks";
+import { Problem } from "@/parts/Problem";
 
 interface Props {
   button: string;

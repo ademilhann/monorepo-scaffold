@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { fileUrl, screenshotUrl } from "../api";
-import type { Message, Shot } from "../model";
-import { type Mark, stampOf } from "../view";
-import { FileIcon } from "./Icons";
-import { Lines } from "./Lines";
-import { Prose } from "./Prose";
-import { Sheet } from "./Sheet";
-import { Shots } from "./Shots";
-import type { Sheet as Picture } from "./Viewer";
+import { fileUrl, screenshotUrl } from "@/api";
+import type { Message, Shot } from "@/model";
+import { type Mark, stampOf } from "@/view";
+import { FileIcon } from "@/parts/Icons";
+import { Lines } from "@/parts/Lines";
+import { Prose } from "@/parts/Prose";
+import { Sheet } from "@/parts/Sheet";
+import { Shots } from "@/parts/Shots";
+import type { Sheet as Picture } from "@/parts/Viewer";
 
 interface Props {
   message: Message;

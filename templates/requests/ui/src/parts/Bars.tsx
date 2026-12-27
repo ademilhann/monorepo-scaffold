@@ -1,4 +1,4 @@
-import type { Bar } from "../view";
+import type { Bar } from "@/view";
 
 export function Bars({ bars, label, empty }: { bars: Bar[]; label: string; empty: string }) {
   return bars.length > 0 ? (

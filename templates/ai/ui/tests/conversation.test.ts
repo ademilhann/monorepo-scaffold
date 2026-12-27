@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { sendMessage } from "../src/conversation";
+import { sendMessage } from "@/conversation";
 
 afterEach(() => vi.unstubAllGlobals());
 
