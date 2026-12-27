@@ -1,0 +1,89 @@
+name: "Scaffold CI"
+
+# Tests the scaffold itself. make init removes this file.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scaffold-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  gitleaks.tar.gz" | sha256sum --check
+          sudo tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
+          rm gitleaks.tar.gz
+      - name: Look for secrets in the history
+        run: gitleaks git --config scripts/security/gitleaks.toml --redact --no-banner
+      - name: Test the factory
+        run: make -k -j4 factory-test
+      - name: Check the shell scripts
+        run: git ls-files '*.sh' '.githooks/*' | xargs shellcheck -S warning
+
+  wizard:
+    name: Wizard (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { stack: kotlin, project: shop-api }
+          - { stack: go, project: shop-hooks }
+          - { stack: node, project: shop-node }
+          - { stack: python, project: shop-tools }
+          - { stack: react, project: shop-ui }
+          - { stack: expo, project: shop-mobile }
+          - { stack: ai, project: shop-ai }
+          - { stack: custom, project: shop-other }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: matrix.stack == 'kotlin'
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        if: matrix.stack == 'go' || matrix.stack == 'ai'
+        with:
+          go-version-file: templates/api-go/go.mod
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        if: matrix.stack == 'python'
+        with:
+          python-version: "3.13"
+      - name: Run the wizard
+        run: node factory/bin/init.mjs --config factory/tests/answers.yml --skip-install
+      - name: Check the generated files
+        run: make factory-check
+      - name: Check the project
+        run: |
+          make ${{ matrix.project }}-install
+          make ${{ matrix.project }}-before-commit
+      - name: Build its image
+        if: matrix.stack != 'expo'
+        run: docker build --build-arg APP_TYPE=web "code/shop/${{ matrix.project }}"

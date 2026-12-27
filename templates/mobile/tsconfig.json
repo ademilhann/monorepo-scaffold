@@ -1,0 +1,18 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "types": ["jest", "node"],
+    "paths": {
+      "@shared/*": ["../ui/src/common/*"],
+      "@domain/*": ["./src/domain/*"],
+      "@infra/*": ["./src/infra/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@di/*": ["./src/di/*"]
+    }
+  },
+  "include": ["app", "src", "tests"]
+}

@@ -1,0 +1,81 @@
+name: "Release Unit"
+
+# Releases one unit for release-on-approve.yml: promote, deploy, note how far it came. A matrix of
+# reusable workflows cannot hand its outputs on, so the note is an artifact.
+on:
+  workflow_call:
+    inputs:
+      unit:
+        required: true
+        type: string
+      bump:
+        required: true
+        type: string
+      ref:
+        required: true
+        type: string
+      promote:
+        description: "false deploys what the release branch already carries"
+        required: true
+        type: boolean
+      passed-suites:
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  promote:
+    if: inputs.promote
+    uses: ./.github/workflows/merge-release.yml
+    with:
+      unit: ${{ inputs.unit }}
+      bump: ${{ inputs.bump }}
+      ref: ${{ inputs.ref }}
+      deploys: true
+    secrets: inherit
+    permissions:
+      contents: write
+
+  deploy:
+    needs: promote
+    if: ${{ !cancelled() && (needs.promote.result == 'success' || needs.promote.result == 'skipped') }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      unit: ${{ inputs.unit }}
+      ref: ${{ needs.promote.outputs.sha || format('%%ci.branches.release_prefix%%{0}', inputs.unit) }}
+      passed-suites: ${{ inputs.passed-suites }}
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
+
+  note:
+    needs: [promote, deploy]
+    if: always()
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Write down how far the unit came
+        env:
+          UNIT: ${{ inputs.unit }}
+          VERSION: ${{ needs.promote.outputs.version }}
+          PROMOTE: ${{ needs.promote.result }}
+          DEPLOY: ${{ needs.deploy.outputs.stage }}
+        run: |
+          STAGE="${DEPLOY:-unknown}"
+          case "$PROMOTE" in success | skipped) ;; *) STAGE=not-released ;; esac
+          jq -n --arg unit "$UNIT" --arg stage "$STAGE" --arg version "$VERSION" \
+            '{unit: $unit, stage: $stage, version: $version}' > "${UNIT}.json"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: stage-${{ inputs.unit }}
+          path: ${{ inputs.unit }}.json
+          retention-days: 3
+          overwrite: true

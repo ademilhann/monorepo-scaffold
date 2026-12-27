@@ -1,0 +1,6 @@
+ui/node_modules
+ui/dist
+*.md
+!internal/agent/prompts/*.md
+Makefile
+Dockerfile

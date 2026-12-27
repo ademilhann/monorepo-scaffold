@@ -1,0 +1,30 @@
+name: Task
+description: One change, ready for a person or the coding agent
+body:
+  - type: dropdown
+    id: project
+    attributes:
+      label: Project
+      options: %%json:project_names%%
+      multiple: true
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Task
+      description: What should be true afterwards, and for whom
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      value: |
+        - 
+        - Covered by a test
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "Give it the `%%ci.labels.agent_ready%%` label to hand it to the coding agent."

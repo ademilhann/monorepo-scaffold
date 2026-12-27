@@ -1,0 +1,77 @@
+title = "gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "yaml-hardcoded-secret"
+description = "YAML file with hardcoded base64-encoded secret values"
+path = '''\.ya?ml$'''
+regex = '''^\s+\w+:\s*[A-Za-z0-9+/]{16,}={0,2}\s*$'''
+tags = ["secret", "hardcoded"]
+
+[[rules]]
+id = "yaml-sensitive-key-value"
+description = "YAML sensitive key with a real value (not a placeholder)"
+path = '''\.ya?ml$'''
+regex = '''(?i)(password|secret|api[_-]?key|access[_-]?key|secret[_-]?key|token|accessKey|secretKey|accessKeyId|secretKeyId)[ \t]*:[ \t]*[^\s]{6,}'''
+tags = ["secret", "plaintext"]
+
+  [rules.allowlist]
+  regexTarget = "line"
+  regexes = [
+    '''(?i):\s*(from-secret|changeme|placeholder)''',
+    '''(?i):\s*\$\{''',
+  ]
+
+[[rules]]
+id = "digitalocean-spaces-access-key"
+description = "DigitalOcean Spaces access key id"
+regex = '''\b(DO[0-9A-Z]{18})\b'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["do"]
+tags = ["secret", "digitalocean"]
+
+[[rules]]
+id = "digitalocean-spaces-secret-key"
+description = "DigitalOcean Spaces secret key next to a spaces secret name"
+regex = '''(?i)spaces[_-]?secret(?:[_-]?key)?["']?\s*[:= ]\s*["']?([A-Za-z0-9+/]{43})\b'''
+secretGroup = 1
+keywords = ["spaces"]
+tags = ["secret", "digitalocean"]
+
+[[allowlists]]
+description = "Lock files, build output, generated artifacts"
+paths = [
+  '''package-lock\.json$''',
+  '''yarn\.lock$''',
+  '''pnpm-lock\.yaml$''',
+  '''(^|/)test/''',
+  '''_test\.go$''',
+  '''uv\.lock$''',
+  '''go\.sum$''',
+  '''(^|/)dist/''',
+  '''(^|/)build/''',
+  '''(^|/)target/''',
+  '''(^|/)node_modules/''',
+  '''\.min\.(js|css)$''',
+  '''\.map$''',
+  '''\.snap$''',
+]
+
+[[allowlists]]
+description = "Known local-dev and test placeholder values"
+regexes = [
+  '''(?i)^from-secret$''',
+  '''(?i)^changeme$''',
+  '''(?i)^placeholder$''',
+  '''^local-development-only$''',
+]
+
+[[allowlists]]
+description = "GitHub Actions secret interpolation syntax"
+regexTarget = "line"
+regexes = ['''\$\{\{\s*secrets\.''']
+paths = ['''\.github/''']
+

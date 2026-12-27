@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+
+if ! command -v node > /dev/null 2>&1; then
+  echo "node is not installed, so the commit message is not checked. Run make doctor." >&2
+  exit 0
+fi
+node "${root}/factory/bin/commit-lint.mjs" --file "$1"

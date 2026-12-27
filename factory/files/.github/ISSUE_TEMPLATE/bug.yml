@@ -1,0 +1,30 @@
+name: Bug
+description: Something does not do what it should
+body:
+  - type: dropdown
+    id: project
+    attributes:
+      label: Project
+      options: %%json:project_names%%
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      placeholder: |
+        1. Open …
+        2. Press …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen, and what happens
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or screenshot
+      description: Remove tokens and personal data first

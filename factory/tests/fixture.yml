@@ -1,0 +1,228 @@
+version: 1
+product: { name: ms, title: Monorepo Scaffold, package: com.ms }
+repository: { owner: octo, name: ms, default_branch: main, approvers: [octo] }
+agents: { tools: [claude, codex, cursor], ci_runner: claude, bot_login: ms-bot, superpowers: true }
+registry: { provider: ghcr }
+targets:
+  cluster: { provider: kubernetes, auth: digitalocean, cluster: ms-k8s, namespace: default, domain: ms.example }
+  rail: { provider: railway, environment_id: env-1 }
+  cool: { provider: coolify, url: "https://coolify.ms.example" }
+projects:
+  - { name: ms-api, stack: kotlin, path: code/ms/ms-api, critical: ["*/modules/order/*", "*/modules/cart/*"], target: cluster, url: "https://api.ms.example" }
+  - { name: ms-worker, stack: go, path: code/ms/ms-worker, target: rail, service_id: svc-1, url: "https://worker.ms.example" }
+  - { name: ms-hooks, stack: node, path: code/ms/ms-hooks, target: cool, service_id: app-1, url: "https://hooks.ms.example" }
+  - { name: ms-tools, stack: python, path: code/ms/ms-tools, target: cluster, url: "https://tools.ms.example" }
+  - name: ms-ui
+    stack: react
+    path: code/ms/ms-ui
+    critical: ["src/*/cart/*", "src/*/order/*"]
+    target: cluster
+    apps:
+      - { key: admin, url: "https://admin.ms.example" }
+      - { key: web, url: "https://web.ms.example" }
+  - { name: ms-mobile, stack: expo, path: code/ms/ms-mobile, critical: ["*/cart/*", "*/order/*"], shares_with: ms-ui }
+
+ci:
+  runners:
+    default: ubuntu-latest
+    small: ubuntu-slim
+
+  # Which tool versions CI installs. Go is read from each go.mod.
+  toolchains:
+    java: "25"
+    java_distribution: temurin
+    python: "3.13"
+    node_version_file: .nvmrc
+
+  commits:
+    types: [feat, fix, chore, docs, refactor, ci, test, release]
+    extra_scopes: [root, all, factory, k8s, deps]
+    max_subject_length: 72
+
+  branches:
+    # Branches coding agents may push. CI repairs a failing pull request only on one of these.
+    agent_prefixes: [claude/, codex/, cursor/, agent/]
+    # Branches that carry a business user's request. They may only change product code.
+    request_prefix: agent/request-
+    release_prefix: release-
+    allowed_pattern: '^(main|release-.+|(claude|codex|cursor|agent|dependabot)/.+|(feat|fix|chore|docs|refactor|ci|test)/.+)$'
+
+  labels:
+    agent_ready: agent-ready
+    risk_high: "risk:high"
+    risk_low: "risk:low"
+    skip_tests: skip-tests
+    release_auto: "release:auto"
+    release_refused: "release:refused"
+    release_lock: release-lock
+
+  pull_requests:
+    prepare_timeout_minutes: 8
+    check_timeout_minutes: 45
+    # Runs the journey and e2e tests before the merge when a pull request is risky.
+    full_tests_on: high
+    # Refuses a `fix` commit whose changed tests also pass on the old code.
+    red_proof: true
+    # Lists deleted, skipped and loosened tests on top of the pull request body.
+    test_guard: true
+    # Posts a short, agent-written summary of the change. Needs the agent secret.
+    digest: true
+
+  risk:
+    # Patterns are shell globs in which * also crosses folders. Tests never raise the level.
+    critical:
+      - "*/iam/*"
+      - "*/auth/*"
+      - "*/db/migration/*"
+      - "k8s/*"
+      - "factory.yml"
+      - "factory/*"
+      - ".github/workflows/*"
+      - ".github/actions/*"
+      - "scripts/ci/*"
+      - "scripts/deploy/*"
+    # Files that define a gate. They raise the level even when they are tests.
+    gates:
+      - ".githooks/*"
+      - "scripts/security/*"
+      - ".mcp.json"
+      - ".claude/settings*.json"
+      - ".codex/hooks.json"
+      - ".cursor/hooks.json"
+      - "Makefile"
+      - "make/*"
+      - "*/Makefile"
+      - "*/eslint.config.*"
+      - "*/architecture*"
+      - "*/ArchitectureTest.kt"
+      - "*/scripts/test-changed.mjs"
+    tests:
+      - "*/src/test/*"
+      - "*/test_*.py"
+      - "code/*/tests/*"
+      - "*.test.*"
+      - "*.spec.*"
+      - "*/__tests__/*"
+      - "*_test.go"
+
+  flows:
+    # End to end flows across projects: a make target that starts what it needs and drives a browser.
+    # They run before the merge of a risky pull request that touches one of the paths.
+    project: ms-ui
+    target: test-e2e-flows
+    timeout_minutes: 15
+    paths: ["code/ms/ms-api/src/main/*", "code/ms/ms-api/pom.xml", "code/ms/ms-api/Makefile", "code/ms/ms-api/src/test/*/testcontainers/*", "code/ms/ms-ui/src/common/*", "code/ms/ms-ui/src/ui/admin/*", "code/ms/ms-ui/src/ui/web/*", "code/ms/ms-ui/Makefile", "code/ms/ms-ui/index.html", "code/ms/ms-ui/package*.json", "code/ms/ms-ui/tests/e2e/flows/*"]
+    no_behaviour: ["*.md", "*.css", "*.scss", "*.svg", "*.png", "*.jpg", "*.jpeg", "*.webp", "*.ico"]
+
+  release:
+    # The heading that lists the steps only a person can take. An open box under it stops a release.
+    manual_steps_heading: Manual steps
+    required_checks: [tests-passed, arch-check-passed]
+    # Authors whose pull requests may lack the manual steps section.
+    exempt_authors: ["dependabot[bot]"]
+    check_wait_attempts: 20
+    check_wait_seconds: 30
+    check_wait_rounds: 5
+    # What a request branch may change, relative to a project folder.
+    request_paths: ["src/*", "app/*", "assets/*", "tests/*", "internal/*", "ui/src/*", "ui/tests/*"]
+    request_extra_paths: ["doc/superpowers/*"]
+    # Files that never cause a release on their own.
+    ignored_paths: ["*.md"]
+
+  deploy:
+    test_timeout_minutes: 30
+    build_timeout_minutes: 30
+    deploy_timeout_minutes: 30
+    rollout_timeout_seconds: 300
+    poll_seconds: 5
+    image_platform: linux/amd64
+    scan_severity: CRITICAL
+    environment: production
+
+  smoke:
+    attempts: 10
+    delay_seconds: 15
+    request_timeout_seconds: 10
+
+  watch:
+    attempts: 6
+    delay_seconds: 10
+    baseline_attempts: 3
+
+  mobile:
+    rollout_percent: 10
+
+  repair:
+    max_attempts: 2
+    max_turns: 40
+    # A repair commit that touches one of these is never pushed.
+    protected_paths:
+      - "factory.yml"
+      - "factory/*"
+      - ".github/*"
+      - "scripts/ci/*"
+      - "scripts/security/*"
+      - "scripts/deploy/*"
+      - ".mcp.json"
+      - ".claude/*"
+      - ".codex/*"
+      - ".cursor/*"
+      - ".agents/*"
+      - ".githooks/*"
+      - "Makefile"
+      - "make/*"
+      - "*/Makefile"
+      - "*/scripts/test-changed.mjs"
+
+  agent:
+    timeout_minutes: 60
+    max_turns: 50
+
+  dependabot:
+    interval: weekly
+    docker_interval: monthly
+    open_pull_requests: 3
+
+  security:
+    secret_scan_timeout_seconds: 30
+    # CodeQL and OpenSSF Scorecard, every week and on every change of the default branch. They run only
+    # while the repository is public; a private one needs a paid plan for them.
+    code_scanning: true
+    # Commands no agent may run. Extended regular expressions, matched without case.
+    blocked_commands:
+      - 'rm -rf /'
+      - 'rm -rf ~'
+      - 'DROP TABLE'
+      - 'DROP DATABASE'
+      - 'kubectl delete'
+      - 'kubectl exec.*--.*bash'
+      - 'docker rm -f'
+      - '(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh([[:space:]]|$)'
+      - 'chmod 777'
+      - 'git push.*--force.*main'
+      - 'git push.*--force.*release'
+      - 'git reset --hard'
+    # Files no agent may edit, and the reason it is told.
+    protected_files:
+      - pattern: "*/k8s/*[Ss]ecret*.y*ml"
+        reason: kubernetes secret manifest
+      - pattern: "*.pem"
+        reason: private key
+      - pattern: "*.key"
+        reason: private key
+      - pattern: "*.p12"
+        reason: keystore
+      - pattern: "*.pfx"
+        reason: keystore
+      - pattern: "*.keystore"
+        reason: keystore
+      - pattern: "*.jks"
+        reason: keystore
+
+  review:
+    timeout_seconds: 600
+    max_diff_lines: 3000
+
+  digest:
+    timeout_seconds: 480
+    max_diff_lines: 1500

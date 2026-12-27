@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+bash scripts/security/secret-scan.sh
+
+staged="$(git diff --cached --name-only)"
+if grep -qE '^(factory|\.github/|\.claude/|\.codex/|\.cursor/|\.agents/|make/projects\.mk$)' <<< "$staged"; then
+  make factory-check
+fi
+
+. scripts/lib/config.sh
+while IFS= read -r path; do
+  if grep -q "^${path}/" <<< "$staged"; then
+    make -C "$path" arch-check
+  fi
+done < <(factory '.projects[].path')

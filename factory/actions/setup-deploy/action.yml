@@ -1,0 +1,48 @@
+name: Set up the deploy tools
+description: Gives the job access to the Kubernetes cluster. Railway and Coolify need only their token
+
+inputs:
+  digitalocean-token:
+    description: "DigitalOcean access token, when a target signs in with digitalocean"
+    required: false
+    default: ""
+  kubeconfig:
+    description: "Content of a kubeconfig file, when a target signs in with kubeconfig"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+#% if kubernetes
+    - uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4.0.1
+#% end
+#% if doks
+    - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
+      with:
+        token: ${{ inputs.digitalocean-token }}
+
+    - name: Save the credentials of the cluster
+      shell: bash
+      run: |
+        . scripts/lib/config.sh
+        CLUSTER="$(factory '[.targets[] | select(.provider == "kubernetes" and .auth == "digitalocean") | .cluster][0]')"
+        doctl kubernetes cluster kubeconfig save --expiry-seconds 1800 "$CLUSTER"
+#% end
+#% if kubeconfig
+    - name: Save the kubeconfig
+      shell: bash
+      env:
+        KUBECONFIG_CONTENT: ${{ inputs.kubeconfig }}
+      run: |
+        if [ -z "$KUBECONFIG_CONTENT" ]; then
+          echo "::error::the secret KUBECONFIG is empty"
+          exit 1
+        fi
+        mkdir -p "$HOME/.kube"
+        printf '%s\n' "$KUBECONFIG_CONTENT" > "$HOME/.kube/config"
+        chmod 600 "$HOME/.kube/config"
+#% end
+    - name: Say what is set up
+      shell: bash
+      run: echo "The deploy tools are ready."

@@ -1,0 +1,23 @@
+# Secrets
+
+`make factory-github` asks for the ones your `factory.yml` needs. Values for a release by hand also live in `.<product>/deploy.env`.
+
+| Name | Needed when | What it is |
+|------|-------------|------------|
+| `CLAUDE_CODE_OAUTH_TOKEN` | `ci_runner: claude` | printed by `claude setup-token` |
+| `OPENAI_API_KEY` | `ci_runner: codex` | API key |
+| `CURSOR_API_KEY` | `ci_runner: cursor` | API key from the Cursor dashboard |
+| `REPO_PAT` | always | [token that releases](../guide/github.md#the-token-that-releases) |
+| `RELEASE_BOT_APP_ID`, `RELEASE_BOT_PRIVATE_KEY` | optional | [the release bot](../guide/github.md#the-release-bot) |
+| `DIGITALOCEAN_ACCESS_TOKEN` | a cluster or registry at DigitalOcean | API token |
+| `KUBECONFIG` | a target with `auth: kubeconfig` | the whole file, on GitHub only; a release by hand uses the one `kubectl` uses |
+| `RAILWAY_TOKEN` | a Railway target | project token of the environment |
+| `COOLIFY_TOKEN` | a Coolify target | API token |
+| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | `registry.provider: custom`; for `ghcr` only by hand | registry login |
+| `EXPO_TOKEN` | a mobile project | Expo access token |
+| `BUILD_ENV_<UNIT>` | optional, UI units | build arguments, one `KEY=VALUE` per line; they end up in the bundle and are public |
+
+One Railway token and one Coolify token serve every target of that kind.
+
+Values an application needs at run time never pass through GitHub. They live at the provider: `<unit>-env` in Kubernetes, the variables of the
+service at Railway and Coolify.
