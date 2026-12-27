@@ -11,11 +11,14 @@ import { fillTokens } from "./template.mjs";
 
 const SCAFFOLD_ONLY = [
   ".github/workflows/scaffold-ci.yml",
+  ".github/workflows/site.yml",
   ".github/ISSUE_TEMPLATE/feature.yml",
   "CHANGELOG.md",
   "CODE_OF_CONDUCT.md",
   "CONTRIBUTING.md",
   "SUPPORT.md",
+  "factory/tests/site.test.mjs",
+  "site",
 ];
 const IGNORED_FOLDER = /^\.ms\/$/m;
 
@@ -44,7 +47,7 @@ const refuseExisting = (root, projects) => {
 };
 
 const becomeProduct = (root, config) => {
-  for (const file of SCAFFOLD_ONLY) rmSync(path.join(root, file), { force: true });
+  for (const file of SCAFFOLD_ONLY) rmSync(path.join(root, file), { force: true, recursive: true });
   if (existsSync(path.join(root, "LICENSE"))) renameSync(path.join(root, "LICENSE"), path.join(root, "factory/LICENSE"));
   writeFileSync(path.join(root, "README.md"), fillTokens(read(root, "factory/product/README.md"), contextOf(config)));
   writeFileSync(path.join(root, ".gitignore"), read(root, ".gitignore").replace(IGNORED_FOLDER, `${envFolder(config)}/`));

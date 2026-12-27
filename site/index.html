@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-time="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monorepo Scaffold: agents write the code, you press Approve</title>
+    <meta name="description" content="Start your product with its software factory already running: coding agents build, checks hold them to your rules, and nothing goes live without you." />
+    <meta name="theme-color" content="#14264a" />
+    <meta property="og:title" content="Agents write the code. You press Approve." />
+    <meta property="og:description" content="A monorepo with its software factory already running. Free and open source." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ademilhann.github.io/monorepo-scaffold/" />
+    <meta property="og:image" content="https://ademilhann.github.io/monorepo-scaffold/images/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="images/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header class="top">
+      <a class="name" href="#main"><img src="images/icon.svg" alt="" width="28" height="28" />Monorepo Scaffold</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/ademilhann/monorepo-scaffold/blob/main/doc/README.md">Documentation</a>
+        <a href="https://github.com/ademilhann/monorepo-scaffold">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <span class="sun" aria-hidden="true"></span>
+        <svg class="planet" viewBox="0 0 200 200" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+          <circle class="ocean" cx="100" cy="100" r="100" />
+          <g class="grid">
+            <ellipse cx="100" cy="100" rx="96" ry="100" /><ellipse cx="100" cy="100" rx="72" ry="100" /><ellipse cx="100" cy="100" rx="38" ry="100" />
+            <ellipse cx="100" cy="34" rx="73" ry="8.1" /><ellipse cx="100" cy="66" rx="92" ry="10.2" />
+          </g>
+        </svg>
+
+        <div class="pitch">
+          <h1><span>Agents write the code.</span> <span>You press Approve.</span></h1>
+          <p>Start your product with its software factory already running: coding agents build, checks hold them to your rules, and nothing goes live without you.</p>
+          <p class="links">
+            <a class="button" href="https://github.com/ademilhann/monorepo-scaffold/generate">Use this template</a>
+            <a href="#start">Or start from the terminal</a>
+          </p>
+        </div>
+
+        <article class="request" aria-labelledby="request-title">
+          <header>
+            <h2 id="request-title">Greet people in Turkish</h2>
+            <p>An agent built this while you were away.</p>
+          </header>
+          <dl class="summary">
+            <div><dt>Assumed</dt><dd>The language of the browser decides</dd></div>
+            <div><dt>Risk</dt><dd>Low</dd></div>
+            <div><dt>Tests</dt><dd>3 added, none weakened</dd></div>
+            <div><dt>Left for you</dt><dd>Nothing but the decision</dd></div>
+          </dl>
+          <ol class="stages" hidden></ol>
+          <p class="outcome" role="status"></p>
+          <div class="actions">
+            <button class="approve" type="button" data-release="healthy">Approve</button>
+            <button class="plain" type="button" data-release="broken">Approve one that breaks</button>
+            <button class="plain" type="button" data-again hidden>Start again</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="compare">
+        <h2>The agent is the same. What catches its mistakes is not.</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">When it</th><th scope="col">On its own</th><th scope="col">In the factory</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">misreads your request</th><td>You find out in the diff.</td><td>It asks its business questions first, and lists what it assumed on top of the pull request.</td></tr>
+            <tr><th scope="row">deletes a failing test</th><td>Everything looks green.</td><td>Deleted, skipped and loosened tests are listed where you cannot miss them.</td></tr>
+            <tr><th scope="row">fixes the wrong thing</th><td>The bug comes back.</td><td>A fix has to bring a test that fails on the old code.</td></tr>
+            <tr><th scope="row">commits a key</th><td>It is in the history.</td><td>A hook stops the commit, and CI looks again.</td></tr>
+            <tr><th scope="row">breaks production</th><td>You notice, and you undo it.</td><td>The release notices, takes every app back and opens the revert.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="wizard">
+        <div>
+          <h2>Answer a few questions. The rest sets itself up.</h2>
+          <p>The wizard explains every question and creates the projects, the workflows and the agent files. Then it lists what is still missing in red, and does it with you: GitHub, tokens, the release bot, the first deploy.</p>
+          <p>Stop whenever you like. It goes on where you were.</p>
+        </div>
+        <video controls muted loop playsinline preload="metadata" poster="images/demo.png" width="1120" height="740">
+          <source src="media/demo.mp4" type="video/mp4" />
+        </video>
+      </section>
+
+      <section class="inside">
+        <h2>Everything you pick already runs.</h2>
+        <p class="lead">Each project starts as a Hello World with its architecture, tests, image and pipeline in place, and almost no dependencies.</p>
+        <div class="screens">
+          <img class="wide" src="images/web.jpg" alt="The web app: Hello World above a blue planet and a rising sun" width="1280" height="800" loading="lazy" />
+          <img class="tall" src="images/mobile.jpg" alt="The mobile app with the same planet" width="390" height="800" loading="lazy" />
+          <img class="tall" src="images/chat.jpg" alt="The assistant answering a question in a chat" width="390" height="800" loading="lazy" />
+        </div>
+        <dl class="parts">
+          <div><dt>APIs</dt><dd>Kotlin, Go, Node.js or Python</dd></div>
+          <div><dt>Apps</dt><dd>Any number of React apps and an Expo mobile app on one shared kernel</dd></div>
+          <div><dt>AI</dt><dd>An assistant for your customers, and a portal where colleagues ask for changes and agents build them</dd></div>
+          <div><dt>Agents</dt><dd>Claude Code, Codex and Cursor, in any combination</dd></div>
+          <div><dt>Runs on</dt><dd>Kubernetes, Railway and Coolify, several at once, and the app stores through Expo</dd></div>
+        </dl>
+      </section>
+
+      <section class="rules">
+        <div>
+          <h2>One file holds every rule.</h2>
+          <p>Who may approve, what counts as risky, how often an agent may try, where things run. Change a line in <code>factory.yml</code>, and the workflows, the agent files and the make targets follow.</p>
+          <p><a href="https://github.com/ademilhann/monorepo-scaffold/blob/main/doc/start/software-factory.md">See the whole factory as a diagram</a></p>
+        </div>
+        <pre tabindex="0" aria-label="Part of factory.yml"><code><b>repository:</b>
+  approvers: [ada]
+
+<b>ci:</b>
+  <b>pull_requests:</b>
+    full_tests_on: high
+    red_proof: true
+    test_guard: true
+  <b>mobile:</b>
+    rollout_percent: 10
+  <b>repair:</b>
+    max_attempts: 2</code></pre>
+      </section>
+
+      <section class="start" id="start">
+        <h2>Start yours.</h2>
+        <div class="terminal">
+          <pre tabindex="0" aria-label="Commands"><code>git clone --depth 1 https://github.com/ademilhann/monorepo-scaffold my-product
+cd my-product &amp;&amp; rm -rf .git &amp;&amp; git init -b main
+make init
+make dev</code></pre>
+          <button class="copy" type="button">Copy</button>
+        </div>
+        <p>You need git, make, jq and Node.js 22.18 or newer, on macOS, Linux or WSL. <a href="https://github.com/ademilhann/monorepo-scaffold/blob/main/doc/start/getting-started.md">Getting started</a> has every step.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Free and open source under the <a href="https://github.com/ademilhann/monorepo-scaffold/blob/main/LICENSE">MIT license</a>.</p>
+      <p><a href="https://github.com/ademilhann/monorepo-scaffold/blob/main/CONTRIBUTING.md">Contribute</a></p>
+    </footer>
+  </body>
+</html>

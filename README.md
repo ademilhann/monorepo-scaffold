@@ -1,10 +1,32 @@
-# Monorepo Scaffold
+<h1 align="center">Monorepo Scaffold</h1>
 
-**Start your product with its software factory already running.** Answer a few questions, get a monorepo where coding agents do the work,
-checks hold them to your rules, and nothing goes live until you approve.
+<p align="center">
+  <a href="https://ademilhann.github.io/monorepo-scaffold/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/images/banner-night.png" />
+      <img src="site/images/banner-day.png" alt="Agents write the code. You press Approve." width="100%" />
+    </picture>
+  </a>
+</p>
 
-[![Scaffold CI](https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml/badge.svg)](https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <b>Start your product with its software factory already running.</b><br />
+  Coding agents build, checks hold them to your rules, and nothing goes live without you.
+</p>
+
+<p align="center">
+  <a href="https://ademilhann.github.io/monorepo-scaffold/">Website</a> ·
+  <a href="doc/start/getting-started.md">Getting started</a> ·
+  <a href="doc/start/software-factory.md">The factory as a diagram</a> ·
+  <a href="doc/README.md">Documentation</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml"><img src="https://github.com/ademilhann/monorepo-scaffold/actions/workflows/scaffold-ci.yml/badge.svg" alt="Scaffold CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+</p>
+
+## Two minutes to a running product
 
 ```bash
 git clone --depth 1 https://github.com/ademilhann/monorepo-scaffold my-product
@@ -13,46 +35,51 @@ make init     # asks, explains, creates, connects; stop and go on whenever you l
 make dev      # every project says Hello World
 ```
 
-Or press **Use this template** on GitHub. [Getting started](doc/start/getting-started.md) has every step.
+Or press **Use this template** on top of this page.
 
-## How it works
+<img src="site/media/demo.gif" alt="The wizard asks its questions, then make init-doctor turns one red line after another green" width="100%" />
+
+## The agent is the same. What catches its mistakes is not.
+
+| When it | On its own | In the factory |
+|---|---|---|
+| **misreads your request** | you find out in the diff | it asks its business questions first, and lists what it assumed on top of the pull request |
+| **deletes a failing test** | everything looks green | deleted, skipped and loosened tests are listed where you cannot miss them |
+| **fixes the wrong thing** | the bug comes back | a fix has to bring a test that fails on the old code |
+| **commits a key** | it is in the history | a hook stops the commit, and CI looks again |
+| **breaks production** | you notice, and you undo it | the release notices, takes every app back and opens the revert |
 
 ```mermaid
 flowchart LR
-  A([You ask]) --> B[Agents analyse, plan,<br/>build and verify] --> C[Pull request<br/>with risk and assumptions] --> D([You approve]) --> E[Release, watch] --> F{Healthy?}
+  A([You ask]) --> B[Agents plan, build<br/>and verify] --> C[Pull request<br/>risk, assumptions] --> D([You approve]) --> E[Release, watch] --> F{Healthy?}
   F -- yes --> G([Live])
   F -- no --> H[Rolled back]
 ```
 
-`make init-doctor` shows what is set up in green and what is missing in red. Choose a red line and it sets that up with you:
+## Everything you pick already runs
 
-![The list of make init-doctor](doc/images/init-doctor.png)
-
-After that you do two things: say what is needed, and decide whether it goes out. [What a software factory is](doc/start/software-factory.md).
-
-## What you get
+<p align="center">
+  <img src="site/images/web.jpg" alt="The web app: Hello World above a blue planet and a rising sun" height="260" />
+  <img src="site/images/mobile.jpg" alt="The mobile app" height="260" />
+  <img src="site/images/chat.jpg" alt="The assistant answering in a chat" height="260" />
+</p>
 
 | | |
 |---|---|
-| **Projects** | APIs in Kotlin, Go, Node.js or Python; a React UI with a shared kernel and any number of apps; an Expo mobile app on the same kernel; an AI assistant; a portal where colleagues ask for changes in a chat and agents open the pull request; or your own stack |
-| **Architecture** | The same rings everywhere, checked by the build. One sample slice through all of them, and almost no dependencies |
-| **Coding agents** | Claude Code, Codex and Cursor, in any combination: a team of roles, 15 skills, guards against secrets and dangerous commands, and Superpowers |
-| **Pull requests** | Only the affected projects are tested. Risk label, proof that a fix has a failing test, a list of loosened tests, repairs by the agent |
-| **Release** | Approve, and it merges, versions, builds, scans, deploys, watches, and rolls back on its own |
-| **Deploy** | Kubernetes, Railway and Coolify, several at once. Mobile through Expo, over the air or to the stores |
-| **Set-up** | One wizard for everything: tools, GitHub, tokens, the release bot, clusters and services, Expo, the first push. Every question explains itself, and it goes on where you stopped |
-| **One file** | [`factory.yml`](factory.yml) holds every rule: branches, checks, risk, limits, targets |
+| **APIs** | Kotlin, Go, Node.js, Python |
+| **Apps** | any number of React apps and an Expo mobile app on one shared kernel |
+| **AI** | an [assistant](doc/guide/ai-assistant.md) for your customers, and a [portal](doc/guide/business-requests.md) where colleagues ask for changes and agents build them |
+| **Agents** | [Claude Code, Codex, Cursor](doc/guide/coding-agents.md), in any combination |
+| **Runs on** | [Kubernetes, Railway, Coolify](doc/guide/deploy.md), several at once; [app stores](doc/guide/mobile.md) through Expo |
+| **Rules** | all in one file, [`factory.yml`](doc/reference/factory-yml.md) |
+
+Each project starts with its architecture, tests, image and pipeline in place, and almost no dependencies.
 
 ## What you need
 
-`git`, `make`, `jq` and Node.js 22.18+, plus the tool of the stacks you pick. macOS, Linux, or Windows with WSL. `make doctor` checks it.
-A database, sign-in and a component library are yours to choose; the scaffold brings none. Only the request portal needs Postgres.
+`git`, `make`, `jq` and Node.js 22.18+, plus the tools of the stacks you pick, on macOS, Linux or WSL. `make doctor` checks it.
+A database, sign-in and a component library are yours to choose; only the request portal needs Postgres.
 
-## Documentation
+## Join in
 
-[Documentation](doc/README.md) · [factory.yml reference](doc/reference/factory-yml.md) · [Deploy](doc/guide/deploy.md) ·
-[Coding agents](doc/guide/coding-agents.md) · [When something goes wrong](doc/guide/troubleshooting.md)
-
-## Contributing
-
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Support](SUPPORT.md) · [MIT license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Support](SUPPORT.md) · [When something goes wrong](doc/guide/troubleshooting.md) · [MIT license](LICENSE)

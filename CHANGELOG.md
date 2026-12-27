@@ -13,4 +13,5 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - The wizard: `make init` asks and explains, `make init-doctor` shows what is missing and sets it up with you, `make add-project` adds projects.
 - `make` finds the JDK a Kotlin project asks for among the installed ones, and `make init-doctor` downloads it when it is missing.
 - `make dev-<unit>` says which address it starts on, and a new project gets its own port in `local.env`.
+- A website in `site/`, published on GitHub Pages.
 - A guide with an example for the AI assistant: a support helper of a shop.
