@@ -1,4 +1,15 @@
+[Documentation](../README.md) / Reference
+
 # factory.yml
+
+```mermaid
+flowchart LR
+  classDef person fill:#ffd866,stroke:#a67c00,color:#1f1a00
+  classDef machine fill:#cfe5ff,stroke:#2f6fb5,color:#0b2138
+
+  File["factory.yml"]:::person -- "make factory-sync" --> Made["Workflows, agent files,<br/>make targets"]:::machine
+  File -- "read when they run" --> Scripts["Scripts"]:::machine
+```
 
 After an edit run `make factory-sync` and commit what changed. CI compares the generated files with this file. The scripts read it when they run.
 
@@ -74,3 +85,7 @@ The comments in the file explain each key. What you may want to change:
 Path patterns are shell patterns in which `*` also crosses folders.
 
 Renaming a label or a required check here does not rename it on GitHub: open `make init-doctor` afterwards and run *Labels* or *Protect main*.
+
+---
+
+[Previous: Update from the scaffold](../guide/update.md) · [All documents](../README.md) · [Next: Make contract](make-contract.md)

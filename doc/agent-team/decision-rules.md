@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Decisions
+
 # Decision rules of the agent team
 
 Every agent reads this before it acts. No one approves a plan here: the gates are the business questions below and the
@@ -60,3 +62,7 @@ run on. The release waits until each box is ticked. Agents never tick one.
 - Merge, approve or deploy.
 - Count a check as passed when it did not run.
 - Skip, disable or loosen a test to get green.
+
+---
+
+[Previous: Secrets](../reference/secrets.md) · [All documents](../README.md) · [Next: Architecture decisions](../adr/README.md)

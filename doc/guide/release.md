@@ -1,4 +1,8 @@
+[Documentation](../README.md) / Guides
+
 # Release
+
+This page has the exact rules. [It goes out](../story/release.md) and [When it breaks](../story/recovery.md) tell the same as a story.
 
 ## What happens after an Approve
 
@@ -34,3 +38,7 @@ make undo UNIT=shop-api
 ```
 
 `make deploy` releases the default branch as it is on GitHub, never your working copy. It runs the checks, builds, scans, then asks.
+
+---
+
+[Previous: Mobile](mobile.md) · [All documents](../README.md) · [Next: When something goes wrong](troubleshooting.md)

@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Reference
+
 # Make contract
 
 The factory knows nothing about Maven, npm or Go. It calls these targets in the folder of a project, and any project that has them fits in.
@@ -25,3 +27,7 @@ Optional:
 
 A target succeeds silently or fails with a readable message and an exit code other than zero. It works from a clean clone after `install`.
 The image listens on 8080 as a numeric user that is not root and answers the path under `health`.
+
+---
+
+[Previous: factory.yml](factory-yml.md) · [All documents](../README.md) · [Next: Workflows](workflows.md)

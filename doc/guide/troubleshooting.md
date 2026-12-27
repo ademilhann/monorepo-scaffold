@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Guides
+
 # When something goes wrong
 
 | You see | Look at |
@@ -20,3 +22,7 @@
 1. A release in the last minutes? Wait for its comment: the rollback is on its way.
 2. Otherwise run the workflow **Deploy** with *rollback* on the release branch of the unit, or `make undo UNIT=<unit>` from your machine.
 3. Find the cause afterwards. A rolled back unit stays locked until you did.
+
+---
+
+[Previous: Release](release.md) · [All documents](../README.md) · [Next: Update from the scaffold](update.md)

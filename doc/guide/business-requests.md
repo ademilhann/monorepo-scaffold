@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Guides
+
 # Business requests
 
 The `requests` stack is a small product of its own. It lets people who do not program ask for a change:
@@ -9,7 +11,8 @@ The `requests` stack is a small product of its own. It lets people who do not pr
 5. The server opens the pull request. From there the factory takes over: checks, your Approve, release, watch.
 6. The colleague hears when it is live.
 
-You see every request, its cost and the pull request behind it. The person who asked sees no code.
+You see every request, its cost and the pull request behind it. The person who asked sees no code. [Colleague](../roles/colleague.md)
+tells it from their side; it is a good page to send them with the invitation.
 
 ## Try it
 ```bash
@@ -59,3 +62,7 @@ A conversation ends at 3 dollars, a build at 20, and new work stops when the mon
 - `internal/agent/prompts` holds what the agents are told. Try a change with `make <project>-eval`; it spends money, and
   `eval/README.md` explains how to write cases from your own requests.
 - It runs as one replica, because the engine decides alone about every open request.
+
+---
+
+[Previous: AI assistant](ai-assistant.md) · [All documents](../README.md) · [Next: GitHub](github.md)

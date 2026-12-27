@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Guides
+
 # AI assistant
 
 The `ai` stack is a chat **your users** talk to. This page builds an example with it: the support helper of a shop.
@@ -64,3 +66,7 @@ The rings stay as they are: the model asks, your code decides what it may see.
 - **A guide through your documents**: the texts go into the prompt, or behind a tool that searches them.
 - **A product adviser**: it asks two or three questions and names items from your catalogue.
 - **A writing aid for your team**: product texts, answers to reviews, summaries of long mails.
+
+---
+
+[Previous: Coding agents](coding-agents.md) · [All documents](../README.md) · [Next: Business requests](business-requests.md)

@@ -22,7 +22,7 @@ make help            # everything else, including make dev-<unit>
 3. Approve. The release merges, builds, deploys, watches, and takes everything back when an app does not answer.
 
 - [Guide for agents and people](AGENTS.md)
-- [Documentation](doc/README.md)
+- [Documentation](doc/README.md): start with [what a software factory is](doc/start/software-factory.md), then find [your part](doc/README.md#your-part)
 - [Every rule of the factory](factory.yml)
 
 Built with [monorepo-scaffold](https://github.com/ademilhann/monorepo-scaffold).

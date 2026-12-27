@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Guides
+
 # Local development
 
 | Command | Does |
@@ -36,3 +38,7 @@ On a phone `localhost` is the phone: set `EXPO_PUBLIC_API_URL` to the address of
 ## Dev container
 
 The repository opens in a dev container (VS Code, GitHub Codespaces) with every tool in it.
+
+---
+
+[Previous: Coding agent](../roles/coding-agent.md) · [All documents](../README.md) · [Next: Projects](projects.md)

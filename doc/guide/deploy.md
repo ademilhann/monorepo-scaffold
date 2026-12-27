@@ -1,7 +1,23 @@
+[Documentation](../README.md) / Guides
+
 # Deploy
 
 `targets` in `factory.yml` names the places, and each unit points at one with `target`. You can use several at once, even two of the same
 kind. The release builds one image per unit, scans it, and hands it to the target.
+
+```mermaid
+flowchart LR
+  classDef agent fill:#d9c7ff,stroke:#6b46c1,color:#1e1038
+  classDef machine fill:#cfe5ff,stroke:#2f6fb5,color:#0b2138
+  classDef good fill:#c9f2d3,stroke:#2e8b4f,color:#0c2e17
+
+  Unit["Unit<br/>shop-api"]:::agent --> Image["Image<br/>built and scanned"]:::machine --> Registry["Registry"]:::machine
+  Registry --> K["Kubernetes"]:::good
+  Registry --> R["Railway"]:::good
+  Registry --> O["Coolify"]:::good
+```
+
+The way up to the registry is always the same. Only the last step knows the provider, so moving a unit is one line:
 
 ```yaml
 targets:
@@ -54,3 +70,7 @@ two set `image_prefix`, everything before the name of the image.
 ## Another provider
 Add `scripts/deploy/providers/<name>.sh` with `<name>_apply`, `_snapshot`, `_restore` and `_undo`, and its name to `PROVIDERS` in
 `factory/lib/config.mjs`.
+
+---
+
+[Previous: GitHub](github.md) · [All documents](../README.md) · [Next: Mobile](mobile.md)

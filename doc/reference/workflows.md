@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Reference
+
 # Workflows
 
 Generated into `.github/workflows` from `factory/workflows`. One that has no use for your `factory.yml` is not generated.
@@ -18,3 +20,7 @@ Generated into `.github/workflows` from `factory/workflows`. One that has no use
 
 To change one, edit its source and run `make factory-sync`. The sources know three things beyond YAML: `%%path.in.factory%%` for a value,
 `%%json:path%%` for a list, and `#% if flag` … `#% end` for a block. The flags are in `factory/lib/context.mjs`.
+
+---
+
+[Previous: Make contract](make-contract.md) · [All documents](../README.md) · [Next: Secrets](secrets.md)

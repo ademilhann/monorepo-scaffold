@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { found } from "../../site/search.js";
 import { releaseOf } from "../../site/release.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -24,6 +25,29 @@ test("every file the page and the readme show exists", () => {
   ];
   assert.ok(localFilesIn(page).length > 5);
   assert.deepEqual(missing, []);
+});
+
+test("every document the page links to exists", () => {
+  const documents = [...page.matchAll(/href="(doc\/[^"#]+)\.html"/g)].map(([, file]) => (file === "doc/index" ? "doc/README" : file));
+  assert.ok(documents.length > 2);
+  assert.deepEqual(documents.filter((file) => !existsSync(path.join(root, `${file}.md`))), []);
+});
+
+test("the readme leads to documents that exist", () => {
+  const documents = [...readme.matchAll(/\]\((doc\/[^)#]+)/g)].map(([, file]) => file);
+  assert.ok(documents.length > 15);
+  assert.deepEqual(documents.filter((file) => !existsSync(path.join(root, file))), []);
+});
+
+test("search wants every word and puts a title first", () => {
+  const parts = [
+    { title: "Release", heading: "By hand", text: "Deploy without GitHub" },
+    { title: "Deploy", heading: "", text: "Places to deploy to" },
+    { title: "Secrets", heading: "", text: "A token" },
+  ];
+  assert.deepEqual(found(parts, "deploy").map(({ title }) => title), ["Deploy", "Release"]);
+  assert.deepEqual(found(parts, "deploy github").map(({ title }) => title), ["Release"]);
+  assert.deepEqual(found(parts, " "), []);
 });
 
 test("a healthy release brings the day, a broken one goes back and stays night", () => {

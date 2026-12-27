@@ -1,3 +1,5 @@
+[Documentation](../README.md) / Start
+
 # Getting started
 
 You need `git`, `make`, `jq` and Node.js 22.18 or newer (26 is what CI uses). The projects you pick add their own tool: JDK 25 with
@@ -75,3 +77,7 @@ a pull request. What stays yours is what only a person can do in a browser: sign
 `make init-doctor LIST=1` prints the list and ends with an error while something red is left.
 
 Then make [your first change](first-change.md).
+
+---
+
+[Previous: What a software factory is](software-factory.md) · [All documents](../README.md) · [Next: Your first change](first-change.md)
