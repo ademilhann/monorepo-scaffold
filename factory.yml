@@ -208,7 +208,8 @@ ci:
   dependabot:
     interval: weekly
     docker_interval: monthly
-    open_pull_requests: 3
+    # At once, for each kind of dependency of each project.
+    open_pull_requests: 1
 
   security:
     secret_scan_timeout_seconds: 30
