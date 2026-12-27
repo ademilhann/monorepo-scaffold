@@ -19,4 +19,4 @@ Report one table: project, dependency, now, latest, patch, minor or major, and w
 vulnerability. Upgrade only after the user picks a level, one project and one level at a time, and run
 `make <project>-before-commit` after each. Stop at the first failure.
 
-Dependabot already opens grouped pull requests on the schedule in `ci.dependabot`.
+Dependabot is off. With `ci.dependabot.enabled: true` it opens grouped pull requests on the schedule set there.

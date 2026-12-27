@@ -61,13 +61,18 @@ const plainFiles = (root, context) =>
     .map((file) => file.split(path.sep).join("/"))
     .map((file) => [file, renderTemplate(read(root, `factory/files/${file}`), context, context.flags)]);
 
+const dependabotFiles = (root, config) =>
+  config.ci.dependabot.enabled
+    ? [[".github/dependabot.yml", noticeFor("factory/lib/repository-files.mjs") + dependabotFile(root, config)]]
+    : [];
+
 export const generatedFiles = (root, config) => {
   const context = contextOf(config);
   const files = Object.fromEntries([
     ...workflowFiles(root, context),
     ...actionFiles(root, context),
     ...plainFiles(root, context),
-    [".github/dependabot.yml", noticeFor("factory/lib/repository-files.mjs") + dependabotFile(root, config)],
+    ...dependabotFiles(root, config),
     [".github/CODEOWNERS", noticeFor("factory/lib/repository-files.mjs") + codeOwnersFile(config)],
     ["make/projects.mk", noticeFor("factory/lib/repository-files.mjs") + projectsMakefile(config)],
     ...Object.entries(agentToolFiles(root, context)),

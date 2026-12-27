@@ -7,6 +7,6 @@ default branch gets fixes.
 What this repository does on its own:
 
 - a secret scan before every commit and on every pull request
-- actions pinned by commit, images scanned before they are pushed, updates by Dependabot
+- actions pinned by commit, images scanned before they are pushed
 - workflows with the least rights they need; the jobs that run a coding agent on foreign input hold no token that can write
 - no deploy without the approval of a named person

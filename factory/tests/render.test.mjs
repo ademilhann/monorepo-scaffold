@@ -102,3 +102,12 @@ test("without a project the checks still render", () => {
   assert.ok(has(".github/workflows/pr-check.yml"));
   assert.ok(!has(".github/workflows/release-on-approve.yml"));
 });
+
+test("the dependency bot gets its file only when it is on, and loses it when it is turned off", () => {
+  const withBot = (enabled) =>
+    configWith({ ci: { ...fixture.ci, dependabot: { ...fixture.ci.dependabot, enabled } } });
+  syncFiles(root, withBot(true));
+  assert.equal(has(".github/dependabot.yml"), true);
+  syncFiles(root, withBot(false));
+  assert.equal(has(".github/dependabot.yml"), false);
+});

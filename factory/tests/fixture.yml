@@ -179,6 +179,7 @@ ci:
     max_turns: 50
 
   dependabot:
+    enabled: true
     interval: weekly
     docker_interval: monthly
     open_pull_requests: 3

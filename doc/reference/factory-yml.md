@@ -65,7 +65,8 @@ The comments in the file explain each key. What you may want to change:
 | `mobile` | the first share of devices an update reaches |
 | `repair`, `agent` | how often and how long the agent works, and what it may never touch |
 | `security` | refused commands, protected files, `code_scanning` |
-| `review`, `digest`, `dependabot` | limits and schedule |
+| `review`, `digest` | limits |
+| `dependabot` | `enabled` (off by default) and its schedule |
 
 Path patterns are shell patterns in which `*` also crosses folders.
 

@@ -23,5 +23,5 @@ Every rule is in `factory.yml`. `.github/`, `make/projects.mk` and the agent fol
 - A released unit is one deployable: a project, or one app of it. The changed paths decide which are released.
 - `fix` commits must bring a test that fails on the old code. `[no-red-test]` in the body is a manual step that
   only an approver ticks.
-- Actions are pinned by commit. Dependabot moves the pin and `factory-sync` keeps it.
+- Actions are pinned by commit. `factory-sync` keeps a pin that was moved by hand or by Dependabot, which is off by default.
 - `make factory-test` tests all of this without GitHub.

@@ -206,6 +206,8 @@ ci:
     max_turns: 50
 
   dependabot:
+    # Off: nothing opens update pull requests. The check-deps skill finds updates when you ask.
+    enabled: false
     interval: weekly
     docker_interval: monthly
     # At once, for each kind of dependency of each project.
