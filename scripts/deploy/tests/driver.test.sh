@@ -58,8 +58,11 @@ assert_has "and goes back to the noted revision" "rollout undo deployment/ms-api
 
 echo "railway"
 curl() {
-  local body answer
+  local body answer argument
   body="$(cat)"
+  for argument in "$@"; do
+    [[ "$argument" != @/* ]] || cat "${argument#@}" >> "$calls"
+  done
   echo "$body" >> "$calls"
   case "$body" in
     *serviceInstanceDeployV2*) answer='{"serviceInstanceDeployV2":"dep-1"}' ;;
@@ -76,6 +79,7 @@ assert_eq "a snapshot holds the image" "r/ms-worker:2" "$(driver_snapshot ms-wor
 driver_apply ms-worker r/ms-worker:3 3 2> /dev/null
 assert_eq "a deployment that succeeds passes" "0" "$?"
 assert_has "the service gets the new image" '"image": "r/ms-worker:3"' "$(cat "$calls")"
+assert_has "with the header of a project token" "Project-Access-Token: " "$(cat "$calls")"
 assert_has "in the configured environment" '"environment": "env-1"' "$(cat "$calls")"
 railway_status=CRASHED
 : > "$calls"

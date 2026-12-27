@@ -6,7 +6,7 @@ railway_request() {
   local query="$1" variables="$2" answer
   answer="$(jq -n --arg query "$query" --argjson variables "$variables" '{query: $query, variables: $variables}' \
     | curl --fail-with-body --silent --show-error --max-time 30 "$RAILWAY_API" \
-      -H "Content-Type: application/json" -H @<(printf 'Project-Token: %s\n' "${RAILWAY_TOKEN:-}") --data-binary @-)" || {
+      -H "Content-Type: application/json" -H @<(printf 'Project-Access-Token: %s\n' "${RAILWAY_TOKEN:-}") --data-binary @-)" || {
     echo "::error::Railway did not accept the request" >&2
     return 1
   }
