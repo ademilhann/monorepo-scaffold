@@ -1,7 +1,7 @@
 # Documentation
 
 **Start**
-- [What a software factory is](start/software-factory.md)
+- [What a software factory is](start/software-factory.md): every step as a diagram, and what each person does
 - [Getting started](start/getting-started.md): from nothing to a running product
 - [Your first change](start/first-change.md): from an issue to production
 
