@@ -20,6 +20,9 @@ const root = mkdtempSync(path.join(tmpdir(), "steps-"));
 after(() => rmSync(root, { recursive: true }));
 cpSync(path.join(source, "factory.yml"), path.join(root, "factory.yml"));
 
+const PLACES_AND_PROJECTS = /^targets:[\s\S]*?(?=^# -{20})/m;
+const untouched = readFileSync(path.join(source, "factory.yml"), "utf8").replace(PLACES_AND_PROJECTS, "targets: {}\n\nprojects: []\n\n");
+
 const memory = openMemory(root);
 const answers = load(readFileSync(path.join(source, "factory/tests/answers.yml"), "utf8"));
 const raw = { ...readRaw(root), ...answers, agents: { ...answers.agents, bot_login: "shop-bot" } };
@@ -138,10 +141,10 @@ test("nothing secret is part of what the wizard remembers", () => {
   assert.doesNotMatch(memory.readFile("setup.json"), /very-secret/);
 });
 
-test("Railway gets the services it lacks, and factory.yml their ids", async () => {
+test("Railway gets the services it lacks, and factory.yml their ids", async (t) => {
   const place = path.join(root, "whole");
   for (const part of ["factory", "factory.yml", "README.md", "AGENTS.md"]) cpSync(path.join(source, part), path.join(place, part), { recursive: true });
-  writeFileSync(path.join(place, "factory.yml"), factoryFileWith(readFileSync(path.join(source, "factory.yml"), "utf8"), answers));
+  writeFileSync(path.join(place, "factory.yml"), factoryFileWith(untouched, answers));
   const asked = [];
   const server = createServer(async (request, response) => {
     const { query, variables } = JSON.parse((await request.toArray()).join(""));
@@ -154,12 +157,12 @@ test("Railway gets the services it lacks, and factory.yml their ids", async () =
     };
     response.end(JSON.stringify({ data }));
   });
+  t.after(() => server.close());
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   process.env.RAILWAY_API = `http://127.0.0.1:${server.address().port}`;
   const prompt = { tell: () => {}, answered: () => {}, confirm: async () => true, secret: async () => "token" };
   const facts = { ...finished, root: place, memory: openMemory(place) };
   await stepOf(facts, "services-railway").run({ root: place, prompt, memory: facts.memory, facts });
-  server.close();
   delete process.env.RAILWAY_API;
 
   const { projects } = load(readFileSync(path.join(place, "factory.yml"), "utf8"));
