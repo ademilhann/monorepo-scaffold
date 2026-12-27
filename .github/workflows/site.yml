@@ -1,23 +1,40 @@
 name: "Site"
 
-# Publishes the folder site/ on GitHub Pages. It waits until Pages is on: Settings, Pages, Source "GitHub Actions".
+# Builds the website from site/ and doc/ and publishes it on GitHub Pages. Publishing waits until Pages is on: Settings, Pages, Source "GitHub Actions".
 # make init removes this file.
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "doc/**", "factory/lib/docs.mjs", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["site/**", "doc/**", "factory/lib/docs.mjs", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: site
+  group: site-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefix site --ignore-scripts
+      - run: npm run build --prefix site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+
   publish:
-    if: github.event.repository.has_pages || github.event_name == 'workflow_dispatch'
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.has_pages)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,10 +45,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

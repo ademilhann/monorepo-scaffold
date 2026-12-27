@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://ademilhann.github.io/monorepo-scaffold/">Website</a> ·
   <a href="doc/start/getting-started.md">Getting started</a> ·
-  <a href="doc/start/software-factory.md">The factory as a diagram</a> ·
+  <a href="doc/story/request.md">The story</a> ·
   <a href="doc/README.md">Documentation</a>
 </p>
 
@@ -38,6 +38,19 @@ make dev      # every project says Hello World
 Or press **Use this template** on top of this page.
 
 <img src="site/media/demo.gif" alt="The wizard asks its questions, then make init-doctor turns one red line after another green" width="100%" />
+
+## Where do you want to go?
+
+The [documentation](doc/README.md) reads like a short book: one sentence, *"greet people in Turkish"*, on its way from an idea to a live
+product. Open it [on the website](https://ademilhann.github.io/monorepo-scaffold/doc/index.html) with search and larger diagrams, or right here.
+
+| | |
+|---|---|
+| **Understand it** | [What a software factory is](doc/start/software-factory.md), 2 minutes, then the story in five chapters: [ask](doc/story/request.md), [build](doc/story/build.md), [check](doc/story/checks.md), [release](doc/story/release.md), [recover](doc/story/recovery.md) |
+| **Start it** | [Getting started](doc/start/getting-started.md), then [your first change](doc/start/first-change.md) |
+| **Know your part** | [Owner](doc/roles/owner.md), [developer](doc/roles/developer.md), [approver](doc/roles/approver.md), [colleague](doc/roles/colleague.md), [coding agent](doc/roles/coding-agent.md) |
+| **Run it** | [Deploy](doc/guide/deploy.md), [release](doc/guide/release.md), [mobile](doc/guide/mobile.md), [when something goes wrong](doc/guide/troubleshooting.md) |
+| **Look it up** | [factory.yml](doc/reference/factory-yml.md), [secrets](doc/reference/secrets.md), [workflows](doc/reference/workflows.md), or [every step on one map](doc/story/whole-picture.md) |
 
 ## The agent is the same. What catches its mistakes is not.
 
