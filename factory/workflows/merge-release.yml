@@ -1,0 +1,84 @@
+name: "Merge to Release"
+run-name: "Release ${{ inputs.unit }} (${{ inputs.bump }})"
+
+# Merges the default branch into release-<unit>, bumps the version and writes the changelog. The push
+# starts deploy.yml, unless the caller deploys the commit itself.
+on:
+  workflow_dispatch:
+    inputs:
+      unit:
+        description: "What to release"
+        required: true
+        type: choice
+        options: %%json:unit_names%%
+      bump:
+        description: "ota is for mobile apps: it counts the over-the-air update and keeps the app version"
+        required: true
+        type: choice
+        options: [patch, minor, major, ota]
+        default: patch
+  workflow_call:
+    inputs:
+      unit:
+        required: true
+        type: string
+      bump:
+        required: true
+        type: string
+      ref:
+        description: "Commit to release; empty takes the tip of the default branch"
+        required: false
+        type: string
+        default: ""
+      deploys:
+        description: "true when the caller deploys the release commit itself"
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      sha:
+        value: ${{ jobs.promote.outputs.sha }}
+      version:
+        value: ${{ jobs.promote.outputs.version }}
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 14
+    concurrency:
+      group: promote-${{ inputs.unit }}
+      cancel-in-progress: false
+    outputs:
+      sha: ${{ steps.promote.outputs.sha }}
+      version: ${{ steps.promote.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+          fetch-depth: 0
+          token: ${{ secrets.REPO_PAT }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: %%ci.toolchains.node_version_file%%
+
+      # The scripts run from a copy of the default branch, because the release branch is checked out
+      # over them half way through.
+      - name: Merge, bump and push
+        id: promote
+        env:
+          UNIT: ${{ inputs.unit }}
+          BUMP: ${{ inputs.bump }}
+          RELEASE_REF: ${{ inputs.ref }}
+          CALLER_DEPLOYS: ${{ inputs.deploys && '1' || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp -R factory factory.yml scripts "$RUNNER_TEMP/"
+          VERSION="$(bash "$RUNNER_TEMP/scripts/release/promote.sh" "$UNIT" "$BUMP" "$RELEASE_REF")"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "${UNIT} ${VERSION}" >> "$GITHUB_STEP_SUMMARY"

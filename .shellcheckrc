@@ -1,0 +1,4 @@
+external-sources=true
+source-path=SCRIPTDIR
+# Sourced files read these variables, and unquoted globs on the right of == are the feature.
+disable=SC1090,SC1091,SC2034,SC2053

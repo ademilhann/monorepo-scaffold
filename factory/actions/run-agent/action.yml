@@ -1,0 +1,92 @@
+name: Run the coding agent
+description: Runs the agent that factory.yml names under agents.ci_runner with one prompt
+
+inputs:
+  prompt:
+    description: "What the agent has to do"
+    required: true
+  access:
+    description: "analyse (reads only, writes the output folder), repair (edits and commits) or develop (also pushes and opens pull requests)"
+    required: true
+  max-turns:
+    description: "Upper limit of turns, for the agents that support one"
+    required: false
+    default: "%%ci.agent.max_turns%%"
+  output-dir:
+    description: "Folder outside the checkout where the agent leaves files for the next step"
+    required: false
+    default: ""
+  github-token:
+    description: "Token of the job"
+    required: true
+  agent-secret:
+    description: "%%agent_secret%%"
+    required: true
+
+runs:
+  using: composite
+  steps:
+#% if runner_claude
+    - name: Choose what Claude may do
+      id: rights
+      shell: bash
+      env:
+        ACCESS: ${{ inputs.access }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+      run: |
+        LOCAL_GIT="Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+        BUILD="Bash(make:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(mvn:*),Bash(go:*),Bash(python:*),Bash(cd:*)"
+        NEVER="Bash(git push --force:*),Bash(git push -f:*),Bash(git reset --hard:*),Bash(rm -rf:*),Bash(sudo:*),Bash(chmod:*),Bash(chown:*)"
+        case "$ACCESS" in
+          analyse) ALLOWED="Read,Grep,Glob,Write"; DENIED="Bash,Edit" ;;
+          repair) ALLOWED="Read,Write,Edit,Glob,Grep,${BUILD},${LOCAL_GIT}"; DENIED="${NEVER},Bash(git push:*),Bash(gh:*),Bash(curl:*),Bash(wget:*)" ;;
+          *) ALLOWED="Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch"; DENIED="$NEVER" ;;
+        esac
+        {
+          echo "allowed=${ALLOWED}"
+          echo "denied=${DENIED}"
+          echo "folder=${OUTPUT_DIR:+--add-dir ${OUTPUT_DIR}}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Run Claude Code
+      uses: anthropics/claude-code-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
+      with:
+        github_token: ${{ inputs.github-token }}
+        claude_code_oauth_token: ${{ inputs.agent-secret }}
+        allowed_bots: "%%allowed_bots%%"
+        claude_args: >-
+          --model %%agents.models.claude%%
+          --max-turns ${{ inputs.max-turns }}
+          ${{ steps.rights.outputs.folder }}
+          --allowedTools "${{ steps.rights.outputs.allowed }}"
+          --disallowedTools "${{ steps.rights.outputs.denied }}"
+        prompt: ${{ inputs.prompt }}
+#% end
+#% if runner_codex
+    # Codex runs without root (safety-strategy drop-sudo) and without the network unless it develops.
+    - name: Run Codex
+      uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+      with:
+        openai-api-key: ${{ inputs.agent-secret }}
+        model: "%%agents.models.codex%%"
+        sandbox: ${{ inputs.access == 'develop' && 'danger-full-access' || 'workspace-write' }}
+        allow-bots: true
+        codex-args: ${{ inputs.output-dir != '' && format('["--add-dir", "{0}"]', inputs.output-dir) || '[]' }}
+        prompt: ${{ inputs.prompt }}
+      env:
+        GH_TOKEN: ${{ inputs.access == 'develop' && inputs.github-token || '' }}
+#% end
+#% if runner_cursor
+    - name: Run the Cursor agent
+      shell: bash
+      env:
+        CURSOR_API_KEY: ${{ inputs.agent-secret }}
+        GH_TOKEN: ${{ inputs.access == 'develop' && inputs.github-token || '' }}
+        PROMPT: ${{ inputs.prompt }}
+        MODEL: "%%agents.models.cursor%%"
+      run: |
+        curl -fsSL https://cursor.com/install -o "$RUNNER_TEMP/install-cursor.sh"
+        bash "$RUNNER_TEMP/install-cursor.sh"
+        export PATH="$HOME/.local/bin:$PATH"
+        agent -p --force --output-format text ${MODEL:+--model "$MODEL"} "$PROMPT"
+#% end

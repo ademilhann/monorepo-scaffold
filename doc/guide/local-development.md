@@ -1,0 +1,32 @@
+# Local development
+
+| Command | Does |
+|---------|------|
+| `make doctor` | shows what this machine lacks, with the fix |
+| `make install` | installs the dependencies of every project and turns the git hooks on |
+| `make dev` | starts every unit except the mobile app |
+| `make dev-<unit>` | starts one |
+| `make <project>-<target>` | runs any target of a project; `make help-<project>` lists them |
+| `make check` | runs `before-commit` of every project |
+
+## Local values
+
+`make env` creates two files in `.<product>/`, which git ignores:
+
+- **`local.env`** holds what `make dev-<unit>` starts with. `API_URL=x` reaches every unit, `SHOP_API__PORT=9080` reaches
+  only `shop-api`, as `PORT`. Each unit already has its own port, and the frontends already know the API.
+- **`deploy.env`** holds what a release by hand needs.
+
+`make env-check` lists the names as set or empty and never prints a value. An existing file is never overwritten.
+
+On a phone `localhost` is the phone: set `EXPO_PUBLIC_API_URL` to the address of your computer.
+
+## Git hooks
+
+- `commit-msg` checks the message against `ci.commits`.
+- `pre-commit` looks for secrets, checks generated files, and runs `arch-check` of every project you touched.
+- `pre-push` does nothing, unless you push with `REVIEW=1`: then the coding agent reviews the branch first.
+
+## Dev container
+
+The repository opens in a dev container (VS Code, GitHub Codespaces) with every tool in it.

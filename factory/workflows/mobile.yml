@@ -1,0 +1,110 @@
+name: "Mobile"
+run-name: "${{ inputs.operation }} ${{ inputs.unit }}"
+
+# Everything that reaches a phone, through EAS. It has no push trigger: the release calls it, or a
+# person runs it by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      unit:
+        required: true
+        type: choice
+        options: %%json:mobile_names%%
+      operation:
+        description: "build: test and build. submit: upload a finished build. update: publish JavaScript over the air. rollback: go back to the bundle inside the app"
+        required: true
+        type: choice
+        options: [build, submit, update, rollback]
+      channel:
+        description: "Build profile and update channel"
+        required: true
+        type: choice
+        options: [preview, production]
+        default: preview
+      platform:
+        required: true
+        type: choice
+        options: [android, ios]
+        default: android
+      build-id:
+        description: "submit only: the id a build run printed"
+        required: false
+        type: string
+        default: ""
+      runtime-version:
+        description: "rollback only: the hash `make ota-precheck` prints"
+        required: false
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      unit: { required: true, type: string }
+      operation: { required: true, type: string }
+      ref: { required: true, type: string }
+      channel: { required: false, type: string, default: production }
+      platform: { required: false, type: string, default: android }
+      rollout: { required: false, type: string, default: "100" }
+      group: { required: false, type: string, default: "" }
+      build-id: { required: false, type: string, default: "" }
+      runtime-version: { required: false, type: string, default: "" }
+    outputs:
+      group:
+        description: "Update group ids, space separated"
+        value: ${{ jobs.run.outputs.group }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  run:
+    name: ${{ inputs.operation }}
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: ${{ inputs.operation == 'build' && 120 || 30 }}
+    outputs:
+      group: ${{ steps.eas.outputs.group }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Read the unit from factory.yml
+        id: unit
+        env:
+          UNIT: ${{ inputs.unit }}
+        run: |
+          . scripts/lib/config.sh
+          PROJECT="$(unit "$UNIT" .project)"
+          SHARED="$(project "$PROJECT" '.shares_with // ""')" || SHARED=""
+          echo "path=$(unit "$UNIT" .path)" >> "$GITHUB_OUTPUT"
+          echo "shared=${SHARED:+$(project "$SHARED" .path)}" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          path: ${{ steps.unit.outputs.path }}
+
+      - name: Install the project it shares code with
+        if: steps.unit.outputs.shared != ''
+        run: make -C "${{ steps.unit.outputs.shared }}" install
+
+      - name: Check the app
+        if: contains(fromJson('["build","store","update"]'), inputs.operation)
+        run: make -C "${{ steps.unit.outputs.path }}" before-commit
+
+      - name: Run the operation
+        id: eas
+        working-directory: ${{ steps.unit.outputs.path }}
+        env:
+          OPERATION: ${{ inputs.operation }}
+          CHANNEL: ${{ inputs.channel }}
+          PLATFORM: ${{ inputs.platform }}
+          ROLLOUT: ${{ inputs.rollout || '100' }}
+          UPDATE_GROUPS: ${{ inputs.group }}
+          BUILD_ID: ${{ inputs.build-id }}
+          RUNTIME_VERSION: ${{ inputs.runtime-version }}
+        run: bash scripts/eas.sh "$OPERATION"

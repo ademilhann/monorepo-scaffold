@@ -1,0 +1,288 @@
+name: "Release Rollback"
+run-name: "Roll back PR #${{ inputs.pr }}"
+
+# Takes a broken release back: the mobile update first, then the apps, then the backends, so no client
+# is ever newer than the API it calls. release-on-approve.yml calls it by itself. A person can also run
+# it with the values the release run printed in its summary; agents never do.
+on:
+  workflow_call:
+    inputs:
+      pr: { required: true, type: string }
+      merge-sha: { required: true, type: string }
+      units: { required: true, type: string }
+      versions: { required: true, type: string }
+      updates: { required: false, type: string, default: "[]" }
+      irreversible: { required: false, type: string, default: "" }
+      reason: { required: true, type: string }
+    outputs:
+      summary:
+        description: "What each unit did, one Markdown line per unit"
+        value: ${{ jobs.units.outputs.summary }}
+      main:
+        description: "The lock and the revert, as Markdown lines"
+        value: ${{ jobs.main.outputs.summary }}
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request whose release goes back"
+        required: true
+        type: string
+      merge-sha:
+        description: "Its merge commit"
+        required: true
+        type: string
+      units:
+        description: "Released units, space separated"
+        required: true
+        type: string
+      versions:
+        description: "Noted versions, as the release run printed them"
+        required: true
+        type: string
+      updates:
+        description: 'Mobile updates as [{"unit":"…","group":"…"}]'
+        required: false
+        type: string
+        default: "[]"
+      irreversible:
+        description: "Units whose previous version cannot run on the migrated database"
+        required: false
+        type: string
+        default: ""
+      reason:
+        description: "What broke"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-rollback
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+#% if mobile
+  mobile:
+    if: inputs.updates != '[]' && inputs.updates != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        update: ${{ fromJson(inputs.updates) }}
+    uses: ./.github/workflows/mobile.yml
+    with:
+      unit: ${{ matrix.update.unit }}
+      operation: revert
+      ref: %%repository.default_branch%%
+      group: ${{ matrix.update.group }}
+    secrets: inherit
+    permissions:
+      contents: read
+
+#% end
+  # One unit failing to go back never stops the next one from trying.
+  units:
+#% if mobile
+    needs: mobile
+    if: always()
+#% end
+    runs-on: %%ci.runners.default%%
+    environment: %%ci.deploy.environment%%
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      summary: ${{ steps.restore.outputs.summary }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - uses: ./.github/actions/setup-deploy
+        with:
+          digitalocean-token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+
+      - name: Take the units back to the noted versions
+        id: restore
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          VERSIONS: ${{ inputs.versions }}
+          UNITS: ${{ inputs.units }}
+          IRREVERSIBLE: ${{ inputs.irreversible }}
+          MOBILE: %%mobile_revert_result%%
+        run: |
+          tr ';' '\n' <<< "$VERSIONS" | sed 's/^ *//; s/ *$//' > versions.txt
+          FAILED=0
+          case "$MOBILE" in
+            success) echo "- ✅ The mobile update was taken back" > summary.md ;;
+            skipped) : > summary.md ;;
+            *) echo "- ❌ The mobile update could not be taken back" > summary.md; FAILED=1 ;;
+          esac
+          bash scripts/ci/roll-back-units.sh versions.txt >> summary.md || FAILED=1
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "summary<<END_OF_SUMMARY"
+            cat summary.md
+            echo "END_OF_SUMMARY"
+          } >> "$GITHUB_OUTPUT"
+          exit "$FAILED"
+
+  # Production is back, but the default branch still carries the change and the next release would ship
+  # it again. The lock stops that until a pull request that closes it is merged.
+  main:
+    needs: units
+    if: always()
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      summary: ${{ steps.outcome.outputs.summary }}
+    env:
+      HAS_BOT: ${{ secrets.RELEASE_BOT_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+          fetch-depth: 0
+          token: ${{ secrets.REPO_PAT }}
+
+      - name: Lock the released units
+        id: lock
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr }}
+          UNITS: ${{ inputs.units }}
+          REASON: ${{ inputs.reason }}
+          SUMMARY: ${{ needs.units.outputs.summary }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            bash scripts/ci/release-lock.sh marker "$UNITS"
+            echo "The release of #${PR_NUMBER} was taken back. Broken: \`${REASON}\` · [workflow run](${RUN_URL})"
+            echo
+            echo "$SUMMARY"
+            echo
+            echo "While this lock is open, these units are not released: ${UNITS}. A pull request with \`Closes #<this issue>\` in its description passes, and its merge closes the lock."
+          } > lock.md
+          TITLE="Release lock: #${PR_NUMBER} was taken back"
+          gh label create %%ci.labels.release_lock%% --color B60205 --description "Stops releases of the listed units" --force
+          # A second rollback of the same pull request keeps the first lock, the one its revert closes.
+          gh api "repos/${GH_REPO}/issues?labels=%%ci.labels.release_lock%%&state=open&per_page=100" \
+            | jq --arg title "$TITLE" '[.[] | select(.title == $title)][0] // empty' > issue.json
+          if [ -s issue.json ]; then
+            gh issue comment "$(jq -r .number issue.json)" --body-file lock.md
+          else
+            gh api "repos/${GH_REPO}/issues" -f title="$TITLE" -F body=@lock.md -f "labels[]=%%ci.labels.release_lock%%" > issue.json
+          fi
+          echo "number=$(jq -r .number issue.json)" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r .html_url issue.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Revert the merge on a branch
+        id: revert
+        env:
+          PR_NUMBER: ${{ inputs.pr }}
+          MERGE_SHA: ${{ inputs.merge-sha }}
+          IRREVERSIBLE: ${{ inputs.irreversible }}
+        run: |
+          BRANCH="%%first_agent_prefix%%revert-pr-${PR_NUMBER}"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          # The old code cannot run on the migrated database, so merging a revert would break it.
+          if [ -n "$IRREVERSIBLE" ]; then
+            echo "result=irreversible" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "result=pushed" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          CODE=0
+          bash scripts/ci/revert-merge.sh "$MERGE_SHA" "$PR_NUMBER" || CODE=$?
+          case "$CODE" in
+            0) git push origin "$BRANCH" && echo "result=pushed" >> "$GITHUB_OUTPUT" ;;
+            3) echo "result=conflict" >> "$GITHUB_OUTPUT" ;;
+            4) echo "result=nothing" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$CODE" ;;
+          esac
+
+      - name: Mint the release bot token
+        id: bot
+        if: steps.revert.outputs.result == 'pushed' && env.HAS_BOT == 'true'
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+      - name: Open the revert
+        id: pr
+        if: steps.revert.outputs.result == 'pushed'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.REPO_PAT }}
+          PR_NUMBER: ${{ inputs.pr }}
+          REASON: ${{ inputs.reason }}
+          LOCK: ${{ steps.lock.outputs.number }}
+          BRANCH: ${{ steps.revert.outputs.branch }}
+        run: |
+          {
+            echo "## Summary"
+            echo
+            echo "Reverts #${PR_NUMBER}, because it broke production: \`${REASON}\`. Migrations that already ran stay in place."
+            echo
+            echo "Closes #${LOCK}"
+            echo
+            echo "## %%ci.release.manual_steps_heading%%"
+            echo
+            echo "None."
+          } > revert.md
+          URL="$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
+          if [ -z "$URL" ]; then
+            URL="$(gh pr create --base %%repository.default_branch%% --head "$BRANCH" --title "fix(all): roll back PR #${PR_NUMBER}" --body-file revert.md)"
+            gh pr edit "$URL" --add-reviewer "%%approvers_csv%%" > /dev/null || echo "::notice::no reviewer was asked"
+          fi
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Say what is left to do
+        id: outcome
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOCK: ${{ steps.lock.outputs.number }}
+          LOCK_URL: ${{ steps.lock.outputs.url }}
+          RESULT: ${{ steps.revert.outputs.result }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          FIX="Write \`Closes #${LOCK}\` in the description of the pull request that fixes it."
+          if [ -n "$PR_URL" ]; then
+            NEXT="The revert is ready: ${PR_URL}. Its merge cleans the default branch and opens the lock."
+          else
+            case "$RESULT" in
+              irreversible) NEXT="No revert was opened, because the old code cannot run on the changed database. ${FIX}" ;;
+              conflict) NEXT="No revert was opened, because it conflicts with later work. ${FIX}" ;;
+              nothing) NEXT="There is no code to revert: the pull request held only migrations. ${FIX}" ;;
+              *) NEXT="The revert could not be opened. The workflow run says why." ;;
+            esac
+          fi
+          [ -z "$LOCK" ] || gh issue comment "$LOCK" --body "$NEXT"
+          {
+            echo "summary<<END_OF_MAIN"
+            echo "$NEXT"
+            if [ -n "$LOCK_URL" ]; then
+              echo "Release lock: ${LOCK_URL}"
+            else
+              echo "The release lock could not be opened. The next release of the same unit may bring the error back."
+            fi
+            echo "END_OF_MAIN"
+          } >> "$GITHUB_OUTPUT"

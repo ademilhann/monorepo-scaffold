@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+package-lock.json linguist-generated
+.github/workflows/*.yml linguist-generated
+.github/actions/**/action.yml linguist-generated
+.claude/** linguist-generated
+.codex/** linguist-generated
+.cursor/** linguist-generated
+.agents/** linguist-generated

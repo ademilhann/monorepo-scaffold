@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2025"],
+    "types": []
+  },
+  "include": ["src/common"],
+  "exclude": ["src/common/ui/react", "src/common/*/web"]
+}

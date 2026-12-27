@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if [[ -z "${REVIEW:-}" ]]; then
+  exit 0
+fi
+root="$(git rev-parse --show-toplevel)"
+exec bash "${root}/scripts/agent/review.sh" pre-push

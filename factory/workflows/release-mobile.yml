@@ -1,0 +1,123 @@
+name: "Release Mobile"
+
+# Decides between an update over the air and a store build, promotes, and publishes the update to the
+# first share of the users. release-on-approve.yml opens it to everyone after the watch.
+on:
+  workflow_call:
+    inputs:
+      unit:
+        required: true
+        type: string
+      ref:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # An update reaches only the apps whose native fingerprint matches, so the merged tree is compared
+  # with the store builds first.
+  mode:
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      bump: ${{ steps.mode.outputs.bump }}
+      operation: ${{ steps.mode.outputs.operation }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Read the project folder
+        id: unit
+        env:
+          UNIT: ${{ inputs.unit }}
+        run: . scripts/lib/config.sh && echo "path=$(unit "$UNIT" .path)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          path: ${{ steps.unit.outputs.path }}
+
+      - name: Choose an update or a store build
+        id: mode
+        working-directory: ${{ steps.unit.outputs.path }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          CODE=0
+          bash scripts/ota-precheck.sh production || CODE=$?
+          case "$CODE" in
+            0) { echo "bump=ota"; echo "operation=update"; } >> "$GITHUB_OUTPUT" ;;
+            3) { echo "bump=patch"; echo "operation=store"; } >> "$GITHUB_OUTPUT" ;;
+            *) exit "$CODE" ;;
+          esac
+
+  promote:
+    needs: mode
+    uses: ./.github/workflows/merge-release.yml
+    with:
+      unit: ${{ inputs.unit }}
+      bump: ${{ needs.mode.outputs.bump }}
+      ref: ${{ inputs.ref }}
+      deploys: true
+    secrets: inherit
+    permissions:
+      contents: write
+
+  publish:
+    needs: [mode, promote]
+    if: needs.mode.outputs.operation == 'update'
+    uses: ./.github/workflows/mobile.yml
+    with:
+      unit: ${{ inputs.unit }}
+      operation: update
+      ref: ${{ needs.promote.outputs.sha }}
+      channel: production
+      rollout: "%%ci.mobile.rollout_percent%%"
+    secrets: inherit
+    permissions:
+      contents: read
+
+  note:
+    needs: [mode, promote, publish]
+    if: always()
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Write down how far the app came
+        env:
+          UNIT: ${{ inputs.unit }}
+          OPERATION: ${{ needs.mode.outputs.operation }}
+          PROMOTE: ${{ needs.promote.result }}
+          PUBLISH: ${{ needs.publish.result }}
+          VERSION: ${{ needs.promote.outputs.version }}
+          SHA: ${{ needs.promote.outputs.sha }}
+          GROUP: ${{ needs.publish.outputs.group }}
+        run: |
+          STAGE=not-released
+          if [ "$PROMOTE" = "success" ]; then
+            case "${OPERATION}:${PUBLISH}" in
+              update:success) STAGE=live ;;
+              store:*) STAGE=released ;;
+              *) STAGE=before-deploy ;;
+            esac
+          fi
+          jq -n --arg unit "$UNIT" --arg stage "$STAGE" --arg version "$VERSION" --arg operation "$OPERATION" \
+            --arg sha "$SHA" --arg group "$GROUP" \
+            '{unit: $unit, stage: $stage, version: $version, operation: $operation, sha: $sha, group: $group}' > "${UNIT}.json"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: stage-${{ inputs.unit }}
+          path: ${{ inputs.unit }}.json
+          retention-days: 3
+          overwrite: true

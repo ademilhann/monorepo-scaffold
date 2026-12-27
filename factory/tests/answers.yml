@@ -1,0 +1,20 @@
+product: { name: shop, title: Corner Shop, description: Sells things, package: org.corner }
+repository: { owner: octo, name: corner-shop, approvers: [octo] }
+agents: { tools: [claude, codex, cursor], ci_runner: claude, superpowers: true }
+registry: { provider: ghcr }
+targets:
+  production: { provider: kubernetes, auth: digitalocean, cluster: c1, namespace: shop, domain: shop.example }
+  rail: { provider: railway, environment_id: env-1 }
+  cool: { provider: coolify, url: "https://cool.example" }
+projects:
+  - { name: shop-api, stack: kotlin, path: code/shop/shop-api, target: production, url: "https://api.shop.example" }
+  - { name: shop-hooks, stack: go, path: code/shop/shop-hooks, target: rail }
+  - { name: shop-node, stack: node, path: code/shop/shop-node, target: cool, service_id: a1, url: "https://node.shop.example" }
+  - { name: shop-tools, stack: python, path: code/shop/shop-tools }
+  - name: shop-ui
+    stack: react
+    path: code/shop/shop-ui
+    apps: [{ key: web, target: production, url: "https://web.shop.example" }, { key: back-office, target: rail }]
+  - { name: shop-mobile, stack: expo, path: code/shop/shop-mobile, shares_with: shop-ui }
+  - { name: shop-ai, stack: ai, path: code/shop/shop-ai, target: production, url: "https://ai.shop.example" }
+  - { name: shop-other, stack: custom, path: code/shop/shop-other }

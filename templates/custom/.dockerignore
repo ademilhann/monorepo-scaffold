@@ -1,0 +1,4 @@
+Makefile
+Dockerfile
+*.md
+server.test.sh

@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org).
+
+## [Unreleased]
+
+### Added
+- The factory: one `factory.yml` for every rule, generated workflows, agent files and make targets.
+- Templates for Kotlin, Go, Node.js and Python APIs, a React UI with any number of apps, an Expo app, an AI assistant and your own stack.
+- Deploy to Kubernetes, Railway and Coolify, with a watch and an automatic rollback.
+- Agents, skills and guards for Claude Code, Codex and Cursor.
+- The wizard: `make init`, `make add-project` and `make factory-github`.

@@ -1,0 +1,48 @@
+name: Set up a project
+description: Installs the tools a project folder needs, judged by the files in it, and then its dependencies
+
+inputs:
+  path:
+    description: "Project folder"
+    required: true
+  install:
+    description: "false skips make install"
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Java
+      if: hashFiles(format('{0}/pom.xml', inputs.path)) != ''
+      uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      with:
+        distribution: %%ci.toolchains.java_distribution%%
+        java-version: "%%ci.toolchains.java%%"
+        cache: maven
+
+    - name: Set up Go
+      if: hashFiles(format('{0}/go.mod', inputs.path)) != ''
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version-file: ${{ inputs.path }}/go.mod
+        cache: false
+
+    - name: Set up Python
+      if: hashFiles(format('{0}/pyproject.toml', inputs.path)) != ''
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      with:
+        python-version: "%%ci.toolchains.python%%"
+
+    # Every script of the factory reads factory.yml with Node, so Node is always there.
+    - name: Set up Node.js
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version-file: %%ci.toolchains.node_version_file%%
+
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.path }}
+      run: make -C "$PROJECT" install

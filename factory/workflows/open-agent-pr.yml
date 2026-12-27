@@ -1,0 +1,61 @@
+name: "Open Agent PR"
+run-name: "Open a pull request for ${{ inputs.branch }}"
+
+# Agent sessions push as their user, and GitHub forbids approving your own pull request. This opens it
+# as the release bot App, so the Approve is a real review. Without the App it is opened with REPO_PAT;
+# the owner of that token then releases it with the Merge button instead of an Approve.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Head branch"
+        required: true
+        type: string
+      title:
+        description: "Title (Conventional Commits)"
+        required: true
+        type: string
+      body:
+        description: "Body (Markdown)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    if: (%%agent_branch:inputs.branch%%) && contains(fromJson('%%json:repository.approvers%%'), github.actor)
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 5
+    env:
+      HAS_BOT: ${{ secrets.RELEASE_BOT_APP_ID != '' }}
+    steps:
+      - name: Mint the release bot token
+        id: bot
+        if: env.HAS_BOT == 'true'
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.REPO_PAT }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          REVIEWERS: "%%approvers_csv%%"
+        run: |
+          printf '%s\n' "$BODY" > body.md
+          EXISTING="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body-file body.md
+            URL="$(gh pr view "$EXISTING" --json url --jq .url)"
+          else
+            URL="$(gh pr create --base %%repository.default_branch%% --head "$BRANCH" --title "$TITLE" --body-file body.md)"
+            # Nobody can review a pull request opened with their own token.
+            gh pr edit "$URL" --add-reviewer "$REVIEWERS" > /dev/null || echo "::notice::no reviewer was asked"
+          fi
+          echo "Pull request: ${URL}" | tee -a "$GITHUB_STEP_SUMMARY"

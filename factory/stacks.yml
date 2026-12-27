@@ -1,0 +1,123 @@
+# What the factory knows about each kind of project. A project in factory.yml may override any key.
+# {path} is the project folder, {name} its name, {product} the product name, {app} the key of an app.
+
+kotlin:
+  title: Kotlin / Spring Boot API
+  template: api-kotlin
+  role: api
+  wave: 1
+  version: { type: maven, file: pom.xml }
+  test_runner: maven
+  logic: '^src/main/.*\.(kt|java)$'
+  test_files: '^src/test/.*Tests?\.kt$'
+  product_code: [src/main]
+  test_paths: [src/test]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
+go:
+  title: Go API
+  template: api-go
+  role: api
+  wave: 1
+  version: { type: file, file: VERSION }
+  test_runner: go
+  logic: '^(cmd|internal)/.*\.go$'
+  test_files: '^internal/.*_test\.go$'
+  product_code: [cmd, internal]
+  test_paths: [internal]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
+node:
+  title: Node.js API
+  template: api-node
+  role: api
+  wave: 1
+  version: { type: npm, file: package.json, key: version }
+  test_runner: vitest
+  logic: '^src/.*\.ts$'
+  test_files: '^tests/unit/.*\.test\.ts$'
+  product_code: [src]
+  test_paths: [tests]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
+python:
+  title: Python API
+  template: api-python
+  role: api
+  wave: 1
+  version: { type: file, file: VERSION }
+  test_runner: unittest
+  logic: '^src/.*\.py$'
+  test_files: '^tests/unit/.*test_[^/]*\.py$'
+  product_code: [src]
+  test_paths: [tests]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
+react:
+  title: React UI with a shared kernel and any number of apps
+  template: ui
+  role: ui
+  wave: 2
+  version: { type: npm, file: package.json }
+  test_runner: vitest
+  logic: '^src/.*\.tsx?$'
+  test_files: '^tests/unit/.*\.(test|spec)\.tsx?$'
+  product_code: [src]
+  test_paths: [tests]
+  health: { path: /version.json, expect: version }
+  port: 8080
+  # Files that belong to one app. Everything else in the project belongs to all of them.
+  app_owned:
+    - "src/ui/{app}/*"
+    - "src/common/ui/viewmodel/{app}/*"
+    - "src/common/domain/usecase/{app}/*"
+    - "tests/unit/ui/{app}/*"
+    - "tests/e2e/{app}/*"
+    - "config/{app}/*"
+  # What a mobile project that names this one under shares_with is built from.
+  shared_code: "src/common/*"
+  web_only: ["src/common/*/web/*", "src/common/ui/react/*"]
+
+expo:
+  title: Expo / React Native app
+  template: mobile
+  role: mobile
+  wave: 3
+  target: eas
+  version: { type: expo, file: app.json, ota_file: src/infra/config/otaVersion.json }
+  test_runner: jest
+  logic: '^(src|app|shared)/.*\.tsx?$'
+  test_files: '^tests/unit/.*\.(test|spec)\.tsx?$'
+  product_code: [src, app, shared]
+  test_paths: [tests]
+
+ai:
+  title: AI assistant (Go server with a React chat)
+  template: ai
+  role: portal
+  wave: 2
+  version: { type: file, file: VERSION }
+  test_runner: go
+  logic: '^(cmd|internal)/.*\.go$'
+  test_files: '^internal/.*_test\.go$'
+  product_code: [cmd, internal]
+  test_paths: [internal, ui/tests]
+  health: { path: /_monitoring/ready, expect: OK }
+  port: 8080
+
+custom:
+  title: Anything else with a Makefile
+  template: custom
+  role: other
+  wave: 2
+  version: { type: file, file: VERSION }
+  test_runner: none
+  logic: '^$'
+  test_files: '^$'
+  product_code: []
+  test_paths: []
+  port: 8080

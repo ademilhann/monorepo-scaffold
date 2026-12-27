@@ -1,0 +1,22 @@
+---
+name: db-migration
+description: Rules for changing a production database schema without downtime or data loss. Use when adding or changing a table, a column, an entity or a data fix, or when choosing a migration tool.
+---
+
+# Database migration
+
+The templates ship without a database. When a project gets one, add a migration tool (Flyway for Kotlin,
+goose for Go, node-pg-migrate for Node.js, Alembic for Python) and keep its files under `db/migration`,
+which `ci.risk.critical` already marks as risky.
+
+- Only a migration changes the schema. The application never creates tables on its own.
+- An entity change and its migration are in the same pull request.
+- A migration that was deployed is never edited. Write the next one.
+- **The previous version must run on the new schema**, because a rollout runs both and a rollback goes back
+  to it. Rename or remove in two releases: first add and write both, then remove once nothing reads the old one.
+- A new `NOT NULL` column needs a default or a filled table first.
+- An index on a large table is created without locking it.
+- Add a `test-migration` target that runs every migration on an empty database and on a copy of the
+  production schema. The release runs it when it exists.
+- A migration that breaks the previous version is listed under `## Manual steps` as `[contract-migration]`.
+  Such a release cannot be rolled back by putting the old image back.

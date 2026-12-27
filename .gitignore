@@ -1,0 +1,51 @@
+# Editors and systems
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*~
+
+# JVM
+target/
+*.class
+.gradle/
+
+# Go
+/code/**/bin/
+
+# Node, React and Expo
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.expo/
+expo-env.d.ts
+templates/mobile/android/
+templates/mobile/ios/
+code/**/android/
+code/**/ios/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Test output
+test-results/
+playwright-report/
+*.log
+
+# Values for this machine: make env creates the folder .<product>/. Never commit them.
+.ms/
+.env
+.env.*
+!.env.example
+*.local
+kubeconfig*
+
+# Coding agents: settings of this machine
+.claude/settings.local.json
+.superpowers/
+.worktrees/
