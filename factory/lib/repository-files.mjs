@@ -60,10 +60,11 @@ ${project.name}-%:
 
 const devTarget = (unit) => {
   const app = unit.app ? ` APP=${unit.app}` : "";
+  const sameByProject = unit.name === unit.project ? `.PHONY: ${unit.project}-dev\n${unit.project}-dev: dev-${unit.name}\n` : "";
   return `.PHONY: dev-${unit.name}
 dev-${unit.name}: ## Start ${unit.name} on this machine
 	@bash scripts/env/with-env.sh local ${unit.name} $(MAKE) -C ${unit.path} dev${app}
-`;
+${sameByProject}`;
 };
 
 export const projectsMakefile = (config) =>

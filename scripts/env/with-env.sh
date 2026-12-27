@@ -63,16 +63,19 @@ main() {
     echo "usage: with-env.sh local|deploy [<unit> <command...>]" >&2
     exit 2
   fi
-  local root product file
+  local root product file kind="$1"
   root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   product="$(node "${root}/factory/bin/config.mjs" | jq -r .product.name)"
-  file="${ENV_FOLDER:-${root}/.${product}}/$1.env"
+  file="${ENV_FOLDER:-${root}/.${product}}/${kind}.env"
   shift
   if [[ $# -eq 0 ]]; then
     report "$file"
     return 0
   fi
   load_pairs "$file" "$1"
+  if [[ "$kind" == local && -n "${PORT:-}" ]]; then
+    echo "$1 runs on http://localhost:${PORT}, the port in ${file#"${root}/"}" >&2
+  fi
   shift
   exec "$@"
 }

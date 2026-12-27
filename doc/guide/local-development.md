@@ -18,7 +18,12 @@
   only `shop-api`, as `PORT`. Each unit already has its own port, and the frontends already know the API.
 - **`deploy.env`** holds what a release by hand needs.
 
-`make env-check` lists the names as set or empty and never prints a value. An existing file is never overwritten.
+`make dev-<unit>` prints the address it starts on. To move a unit, change its `__PORT` in `local.env`; for the API change
+`VITE_API_URL` and `EXPO_PUBLIC_API_URL` with it, the frontends call that address. A unit started without `make`, for
+example from the IDE, does not read `local.env` and listens on 8080: set `PORT` in the run configuration.
+
+`make env-check` lists the names as set or empty and never prints a value. `make env` never changes a value you have;
+it adds the ports of new units.
 
 On a phone `localhost` is the phone: set `EXPO_PUBLIC_API_URL` to the address of your computer.
 

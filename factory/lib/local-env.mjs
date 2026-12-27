@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { deploySecretsOfMachine } from "./secrets.mjs";
 
@@ -7,13 +7,25 @@ const FIRST_PORT = 9080;
 
 export const envFolder = (config) => `.${config.product.name}`;
 
-const localPorts = (config) => {
-  const served = config.units.filter((unit) => unit.role !== "mobile");
-  return served.map((unit, index) => ({ unit, port: FIRST_PORT + index }));
+const VALUE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
+
+const valuesIn = (text) => new Map(text.split("\n").flatMap((line) => (VALUE.test(line) ? [VALUE.exec(line).slice(1)] : [])));
+
+const localPorts = (config, values) => {
+  const taken = new Set([...values].filter(([name]) => name.endsWith("__PORT")).map(([, port]) => Number(port)));
+  const nextFree = () => {
+    let port = FIRST_PORT;
+    while (taken.has(port)) port += 1;
+    taken.add(port);
+    return port;
+  };
+  return config.units
+    .filter((unit) => unit.role !== "mobile")
+    .map((unit) => ({ unit, port: Number(values.get(`${unit.key}__PORT`)) || nextFree() }));
 };
 
-const localEnv = (config) => {
-  const ports = localPorts(config);
+const localEnv = (config, values = new Map()) => {
+  const ports = localPorts(config, values);
   const api = ports.find(({ unit }) => unit.role === "api");
   return [
     "# Values make dev-<unit> starts with on this machine. Never commit this file.",
@@ -35,6 +47,13 @@ const localEnv = (config) => {
   ].join("\n");
 };
 
+const withMissingValues = (text, config) => {
+  const values = valuesIn(text);
+  const missing = [...valuesIn(localEnv(config, values))].filter(([name]) => !values.has(name));
+  if (missing.length === 0) return text;
+  return `${text.trimEnd()}\n\n${missing.map(([name, value]) => `${name}=${value}`).join("\n")}\n`;
+};
+
 const deployEnv = (config) => {
   const secrets = deploySecretsOfMachine(config);
   return [
@@ -54,6 +73,7 @@ export const writeEnvFiles = (root, config) => {
     const file = path.join(folder, name);
     const created = !existsSync(file);
     if (created) writeFileSync(file, text);
+    else if (name === "local.env") writeFileSync(file, withMissingValues(readFileSync(file, "utf8"), config));
     chmodSync(file, OWNER_ONLY);
     return { file: `${envFolder(config)}/${name}`, created };
   });
