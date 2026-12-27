@@ -1,16 +1,10 @@
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: "/"
-    schedule: { interval: weekly }
   - package-ecosystem: npm
-    directories: ["/templates/api-node", "/templates/ui", "/templates/mobile", "/templates/ai/ui"]
-    schedule: { interval: weekly }
-    groups: { minor-and-patch: { update-types: [minor, patch] } }
+    directories: ["/templates/api-node", "/templates/ui", "/templates/ai/ui"]
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ["*"] } }
   - package-ecosystem: maven
     directory: "/templates/api-kotlin"
-    schedule: { interval: weekly }
-    groups: { minor-and-patch: { update-types: [minor, patch] } }
-  - package-ecosystem: docker
-    directories: ["/templates/*"]
     schedule: { interval: monthly }
+    groups: { all: { patterns: ["*"] } }
