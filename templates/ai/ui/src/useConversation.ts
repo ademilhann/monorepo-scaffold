@@ -33,8 +33,9 @@ export const useConversation = (id: string): Conversation => {
 
   const send = (text: string): Promise<void> =>
     attempt(async () => {
+      setMessages((known) => [...known, { role: "user", text }]);
       const reply = await sendMessage(id, text);
-      setMessages((known) => [...known, { role: "user", text }, reply]);
+      setMessages((known) => [...known, reply]);
     });
 
   return { messages: [GREETING, ...messages], isBusy, problem, send };
