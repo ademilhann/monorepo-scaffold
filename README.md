@@ -35,7 +35,7 @@ make init     # asks, explains, creates, connects; stop and go on whenever you l
 make dev      # every project says Hello World
 ```
 
-Or press **Use this template** on top of this page.
+Or press **Use this template** on top of this page. Later, `make init-apply` [sets up GitHub in one go](doc/start/getting-started.md#all-of-github-at-once), and `make factory-update` [brings in a newer scaffold](doc/guide/update.md) and keeps your own changes.
 
 <img src="site/media/demo.gif" alt="The wizard asks its questions, then make init-doctor turns one red line after another green" width="100%" />
 
