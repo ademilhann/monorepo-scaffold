@@ -5,16 +5,33 @@
 Your repository is yours; nothing updates it on its own. To take over newer factory files:
 
 ```bash
-git remote add scaffold https://github.com/ademilhann/sf-scaffold
-git fetch scaffold main
-git checkout -b chore/update-factory
-git checkout scaffold/main -- factory scripts make .githooks Makefile templates
-git diff --cached
-make factory-sync && make factory-test
+make factory-update
 ```
 
-Look at the difference before you commit: your own changes to those folders are in it. New rules need their setting, so compare
-the `ci` section of `factory.yml` with `git diff HEAD scaffold/main -- factory.yml`. `factory/LICENSE` stays, because the scaffold is under the MIT license.
+It needs a clean working tree and makes a branch `chore/update-factory-…`, so nothing happens to your main branch. It compares three things:
+the scaffold you started from, the scaffold of today and your files. What only the scaffold changed comes in, what only you changed stays.
+Then it runs `make factory-sync`. It commits and pushes nothing.
+
+1. Look at it: `git diff --cached`.
+2. Prove it: `make factory-test`.
+3. Commit, push and open a pull request like for any other change. To drop it, `git reset --hard`, go back to your branch and delete this one.
+
+**What it covers.** `factory/`, `scripts/`, `make/`, `Makefile`, `.githooks/`, `templates/`, `doc/`, `AGENTS.md` and the rules in `factory.yml`. Never
+your projects under `code/`: a newer template reaches only projects you add later. A file you deleted stays deleted.
+
+**When both changed the same lines**, the file is listed as a conflict and git refuses to commit until you solved it. Solve it, `git add` it, then run `make factory-sync`.
+
+`factory/scaffold.json` remembers the commit you are on. Before the first update the command finds the closest one itself. `REF=<branch or tag>` takes
+another version and `SCAFFOLD=<address>` another copy, for example a fork on your own server. `factory/LICENSE` stays, because the scaffold is under the MIT license.
+
+**A repository made before this command existed** gets it once by hand:
+
+```bash
+git fetch https://github.com/ademilhann/sf-scaffold main
+git checkout FETCH_HEAD -- factory/bin/update.mjs factory/lib/update.mjs
+git commit -m "chore: add the update command"
+node factory/bin/update.mjs
+```
 
 ---
 
