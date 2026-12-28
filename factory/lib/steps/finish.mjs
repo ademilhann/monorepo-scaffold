@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { probe } from "../facts.mjs";
-import { nameOf, protectBranch } from "./github.mjs";
+import { repositoryFrom } from "../machine.mjs";
+import { nameOf, protectBranch, sendRules } from "./github.mjs";
 import { doneWhen, optional } from "./state.mjs";
 
 const GROUP = "Finish";
@@ -84,6 +85,15 @@ const push = async (session) => {
   prompt.tell(`Merge it on GitHub. After that: git fetch && git switch ${git.branch} && git reset --keep origin/${git.branch}`);
 };
 
+const leadsToProduct = (remote, config) => {
+  const { owner, name } = repositoryFrom(remote);
+  return remote === "" || SCAFFOLD.test(remote) || `${owner}/${name}` === nameOf(config);
+};
+
+const isFirstPush = ({ git, github, config }) =>
+  leadsToProduct(git.remote, config) &&
+  git.branch === config.repository.default_branch && git.pushedHead === "" && !github.hasRules;
+
 export const finishSteps = (facts) => {
   if (!facts.isCreated) return [];
   const { git, github, config, confirmed, hasLicense } = facts;
@@ -98,6 +108,7 @@ export const finishSteps = (facts) => {
       needs: ["commit", "repository-there"],
       status: () => doneWhen(Boolean(git.head) && git.pushedHead === git.head, git.branch, "GitHub does not have your latest commit"),
       run: push,
+      apply: isFirstPush(facts) ? { what: `push ${git.branch}`, run: push } : undefined,
     },
     {
       id: "rules",
@@ -106,6 +117,7 @@ export const finishSteps = (facts) => {
       needs: ["push"],
       status: () => (github.areRulesPaid ? optional("needs a public repository or a paid plan") : doneWhen(github.hasRules, "pull requests with green checks only", "everyone with access can push to it")),
       run: protectBranch,
+      apply: { what: `let ${config.repository.default_branch} change only through pull requests with green checks`, run: sendRules },
     },
   ];
 };

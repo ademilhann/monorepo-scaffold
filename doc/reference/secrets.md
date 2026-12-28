@@ -3,6 +3,7 @@
 # Secrets
 
 `make init-doctor` lists the ones your `factory.yml` needs, opens the page that makes each of them, and sends them to GitHub. Values for a release by hand also live in `.<product>/deploy.env`.
+`make init-apply` sends what you wrote there and into `.<product>/github.env`, without a question for each. The release bot, `KUBECONFIG` and `BUILD_ENV_<UNIT>` stay with `make init-doctor`.
 
 | Name | Needed when | What it is |
 |------|-------------|------------|
