@@ -76,6 +76,19 @@ a pull request. What stays yours is what only a person can do in a browser: sign
 
 `make init-doctor LIST=1` prints the list and ends with an error while something red is left.
 
+### All of GitHub at once
+
+```bash
+git add --all && git commit -m "chore: set up the repository"
+make init-apply
+```
+
+It creates the repository (private), the labels, the environment and the rules of the main branch, sends the tokens you wrote into
+`.<product>/github.env` and `.<product>/deploy.env`, and pushes the main branch the first time. It shows the whole list and asks once;
+`YES=1` answers for you, for example in a script. It never deploys and never shows a token, and a second run does only what is still missing.
+What only a person can do, like the release bot, stays in the list of `make init-doctor`. Together with `make init CONFIG=answers.yml` a
+product is set up from files alone.
+
 Then make [your first change](first-change.md).
 
 ---

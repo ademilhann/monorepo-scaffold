@@ -3,10 +3,11 @@
 # GitHub
 
 `make init-doctor` does all of this under *GitHub* and *Finish*, and each step can run again at any time. It needs the [GitHub CLI](https://cli.github.com), signed in.
+`make init-apply` does everything in it that needs no person at once, after one question.
 
 ## Secrets
 It lists the ones your `factory.yml` needs, opens the page that makes each one, tries it out where that is possible, and sends it to GitHub over
-standard input. What you type is never shown. Values you already have in `deploy.env` go without a question. [Secrets](../reference/secrets.md) lists them all.
+standard input. What you type is never shown. Values you already have in `github.env` or `deploy.env` go without a question. [Secrets](../reference/secrets.md) lists them all.
 
 ## Who does what on GitHub
 Two helpers act for the factory. The bot opens, so that you can approve. The token releases, after you did.

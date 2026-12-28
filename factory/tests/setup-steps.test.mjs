@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { applyPlan, planOf, realFailures } from "../lib/apply.mjs";
 import { boardLines, plainLines } from "../lib/board.mjs";
 import { expandConfig, readRaw, readStacks } from "../lib/config.mjs";
 import { fingerprintOf, signInFrom, toolsFrom } from "../lib/facts.mjs";
@@ -104,6 +105,89 @@ test("settings count as sent only while they are the ones that were sent", () =>
 test("rules GitHub sells do not count as work", () => {
   const github = { ...finished.github, hasRules: false, areRulesPaid: true };
   assert.equal(stepOf({ ...finished, github }, "rules").state, "optional");
+});
+
+const nothingOnGithub = {
+  ...finished.github, isThere: false, hasRules: false, hasEnvironment: false, secrets: new Set(), labels: new Set(),
+};
+
+const neverPushed = { ...finished.git, pushedHead: "", remote: "" };
+
+const planWith = (given, github = nothingOnGithub) => {
+  const place = mkdtempSync(path.join(root, "given-"));
+  writeFileSync(path.join(place, "factory.yml"), readFileSync(path.join(root, "factory.yml"), "utf8"));
+  const own = openMemory(place);
+  for (const [file, text] of Object.entries(given)) own.writeFile(file, text);
+  const facts = { ...finished, git: neverPushed, github, memory: own };
+  return { facts, ...planOf(stepsOf(facts)) };
+};
+
+const titles = (steps) => steps.map(({ id }) => id);
+
+const recorder = ({ refuses = "" } = {}) => {
+  const sent = [];
+  const record = (what) => {
+    if (what === refuses) throw new Error("refused");
+    sent.push(what);
+  };
+  const run = (command, args) => Boolean(sent.push([command, ...args].join(" ")));
+  return { sent, session: { gh: { do: record, send: record }, run, prompt: { tell: () => {} } } };
+};
+
+test("the plan holds what needs no person, with the tokens of the files, and leaves the rest", () => {
+  const { ready, left } = planWith({ "github.env": "REPO_PAT=release\n", "deploy.env": "EXPO_TOKEN=expo\n" });
+  assert.deepEqual(titles(ready), ["repository-there", "labels", "environment", "secret-REPO_PAT", "secret-EXPO_TOKEN", "push", "rules"]);
+  assert.ok(titles(left).includes("bot"));
+  assert.ok(titles(left).includes("secret-RAILWAY_TOKEN"));
+  assert.ok(titles(left).every((id) => !titles(ready).includes(id)));
+});
+
+test("the plan says what it does and never shows a token", () => {
+  const { ready } = planWith({ "github.env": "REPO_PAT=very-secret\n" });
+  const text = ready.map(({ apply }) => apply.what).join("\n");
+  assert.match(text, /create octo\/corner-shop, private/);
+  assert.match(text, /REPO_PAT/);
+  assert.doesNotMatch(text, /very-secret/);
+});
+
+test("nothing is planned that waits for a step only a person can do", () => {
+  assert.deepEqual(planWith({}, { ...nothingOnGithub, login: "" }).ready, []);
+  const uncommitted = { ...finished, github: nothingOnGithub, git: { ...neverPushed, hasSavedFactory: false } };
+  assert.deepEqual(titles(planOf(stepsOf(uncommitted)).ready), ["repository-there", "labels", "environment"]);
+  const elsewhere = { ...finished, github: nothingOnGithub, git: { ...neverPushed, remote: "https://github.com/someone/else.git" } };
+  assert.ok(!titles(planOf(stepsOf(elsewhere)).ready).includes("push"));
+  const unpushed = { ...finished, github: { ...finished.github, hasRules: false }, git: { ...finished.git, pushedHead: "older" } };
+  assert.deepEqual(planOf(stepsOf(unpushed)).ready, []);
+});
+
+test("a finished repository has nothing left to apply", () => {
+  assert.deepEqual(planOf(stepsOf(finished)).ready, []);
+});
+
+test("the plan runs in order, and a refused step stops only what waits for it", async () => {
+  const { facts, ready } = planWith({});
+  const good = recorder();
+  assert.deepEqual(await applyPlan(ready, { facts, ...good.session }), []);
+  assert.equal(good.sent[0], "repository octo/corner-shop");
+  assert.deepEqual(good.sent.slice(-2), ["git push --set-upstream origin main", "rules of main"]);
+
+  const bad = recorder({ refuses: "repository octo/corner-shop" });
+  const failed = await applyPlan(ready, { facts, ...bad.session });
+  assert.deepEqual(failed.map(({ step, problem }) => [step.id, problem])[0], ["repository-there", "refused"]);
+  assert.equal(failed.length, ready.length);
+  assert.deepEqual(bad.sent, []);
+
+  const late = recorder({ refuses: "environment production" });
+  const lateFailed = await applyPlan(ready, { facts, ...late.session });
+  assert.deepEqual(lateFailed.map(({ step }) => step.id), ["environment"]);
+  assert.equal(late.sent.at(-1), "rules of main");
+});
+
+test("rules GitHub turns out to sell do not count as a failure", () => {
+  const { facts, ready } = planWith({});
+  const failed = ready.filter(({ id }) => ["labels", "rules"].includes(id)).map((step) => ({ step, problem: "refused" }));
+  const after = stepsOf({ ...facts, github: { ...nothingOnGithub, areRulesPaid: true } });
+  assert.deepEqual(realFailures(failed, after).map(({ step }) => step.id), ["labels"]);
 });
 
 test("optional steps are not part of the progress", () => {
