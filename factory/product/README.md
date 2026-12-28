@@ -9,8 +9,10 @@
 
 ```bash
 make init-doctor     # what is set up, what is missing, and help with it
+make init-apply      # set up on GitHub what needs no person, after one question
 make install         # dependencies of every project, and the git hooks
 make env             # the files with the values of this machine
+make factory-update  # take over a newer scaffold, on a branch
 make help            # everything else, including make dev-<unit>
 ```
 
