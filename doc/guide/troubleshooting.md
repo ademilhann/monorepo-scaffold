@@ -11,6 +11,7 @@
 | The commit hook refuses a secret that is none | add `gitleaks:allow` to the line, or a rule to `scripts/security/gitleaks.toml` |
 | `tests-passed` says nothing ran | the last commit carries `[skip-tests]`. Push one without it, or acknowledge it under `## Manual steps` |
 | Red proof failed | the test of the `fix` also passes on the old code. Make it fail there first |
+| `make factory-update` lists files both sides changed | solve the marked lines, `git add` the files, then `make factory-sync && make factory-test`. See [Update from the scaffold](update.md) |
 | The page says "The API does not answer" | is the API running, and is its `CORS_ORIGIN` the address of the page? |
 | Kubernetes cannot pull the image | `make k8s-bootstrap` with `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` in `deploy.env` |
 | The rollout never gets ready | `kubectl describe pod` in the namespace: often a missing value in `<unit>-env` or too little memory |
