@@ -4,7 +4,7 @@ import { probe } from "../facts.mjs";
 import { isInstalled, slugOf, startAppCreation } from "../github-app.mjs";
 import { labelsOf, rulesetOf } from "../github-setup.mjs";
 import { changeFactoryFile } from "../setup.mjs";
-import { coolifyAddress, deploySecretsOfMachine, githubSecrets, sourceOf } from "../secrets.mjs";
+import { coolifyAddress, deploySecretsOfMachine, githubSecrets, isLine, sourceOf } from "../secrets.mjs";
 import { withValues } from "../factory-file.mjs";
 import { checkToken } from "../services.mjs";
 import { done, doneWhen, listOf, missing, optional } from "./state.mjs";
@@ -25,7 +25,13 @@ const signIn = async ({ facts, run, prompt }) => {
   run("gh", ["auth", "setup-git"]);
 };
 
-const createRepository = async ({ facts, prompt, gh }) => {
+const makeRepository = ({ facts, gh }, visibility) => {
+  const name = nameOf(facts.config);
+  gh.do(`repository ${name}`, ["repo", "create", name, `--${visibility}`]);
+};
+
+const createRepository = async (session) => {
+  const { facts, prompt } = session;
   const name = nameOf(facts.config);
   const visibility = await prompt.chooseOne(
     `Who may see ${name}?`,
@@ -36,7 +42,7 @@ const createRepository = async ({ facts, prompt, gh }) => {
     "private",
     { help: "GitHub protects the main branch and scans the code for free only in public repositories; a private one needs a paid plan for that. You can switch later." },
   );
-  gh.do(`repository ${name}`, ["repo", "create", name, `--${visibility}`]);
+  makeRepository(session, visibility);
 };
 
 const createLabels = async ({ facts, gh }) => {
@@ -52,17 +58,22 @@ const createEnvironment = async ({ facts, gh }) => {
   gh.send(`environment ${environment}`, "PUT", `repos/${nameOf(facts.config)}/environments/${environment}`);
 };
 
-export const protectBranch = async ({ facts, prompt, gh }) => {
+export const sendRules = async ({ facts, gh }) => {
   const ruleset = rulesetOf(facts.config);
+  const rules = `repos/${nameOf(facts.config)}/rulesets`;
+  const { text: id } = await probe("gh", ["api", rules, "--jq", `.[] | select(.name == "${ruleset.name}") | .id`]);
+  gh.send(`rules of ${facts.config.repository.default_branch}`, id ? "PUT" : "POST", id ? `${rules}/${id}` : rules, ruleset);
+};
+
+export const protectBranch = async (session) => {
+  const { facts, prompt } = session;
   const { repository } = facts.config;
   if (facts.github.areRulesPaid) {
     return prompt.tell("GitHub offers these rules for public repositories, and for private ones on a paid plan. The factory works without them; the release checks the pull request itself.");
   }
   prompt.tell(`From now on ${repository.default_branch} changes only through a pull request with green checks, and nobody can delete or rewrite it.\n`);
   if (!(await prompt.confirm(`Protect ${repository.default_branch}?`))) return undefined;
-  const rules = `repos/${nameOf(facts.config)}/rulesets`;
-  const { text: id } = await probe("gh", ["api", rules, "--jq", `.[] | select(.name == "${ruleset.name}") | .id`]);
-  return gh.send(`rules of ${repository.default_branch}`, id ? "PUT" : "POST", id ? `${rules}/${id}` : rules, ruleset);
+  return sendRules(session);
 };
 
 const sendSecret = ({ facts, gh }, name, value) => gh.do(`${name} is on GitHub`, ["secret", "set", name, "--repo", nameOf(facts.config)], value);
@@ -152,6 +163,8 @@ const kubeconfig = async ({ prompt }) => {
 
 const apiAddress = ({ units }) => units.find((unit) => unit.role === "api" && unit.url)?.url ?? "";
 
+const tryOut = (config, name, value) => checkToken(name, value, { repository: nameOf(config), coolifyUrl: coolifyAddress(config) });
+
 const askToken = async ({ facts, open, prompt, run }, secret) => {
   const { page, how } = sourceOf(facts.config, secret.name);
   const isClaude = secret.name === "CLAUDE_CODE_OAUTH_TOKEN";
@@ -161,7 +174,7 @@ const askToken = async ({ facts, open, prompt, run }, secret) => {
   for (;;) {
     const value = await prompt.secret(secret.name, { help: `${sentence(secret.purpose)} Paste it here. Empty: skip for now.` });
     if (!value) return "";
-    const { problem, isChecked } = await checkToken(secret.name, value, { repository: nameOf(facts.config), coolifyUrl: coolifyAddress(facts.config) });
+    const { problem, isChecked } = await tryOut(facts.config, secret.name, value);
     if (!problem) {
       prompt.say(isChecked ? "  It works." : "  It was not tried out here; the first release shows whether it works.");
       return value;
@@ -173,7 +186,7 @@ const askToken = async ({ facts, open, prompt, run }, secret) => {
 const valueOf = (session, secret) => {
   const { facts, prompt, memory } = session;
   const isRenewed = facts.github.secrets.has(secret.name);
-  const kept = isRenewed ? "" : memory.value(secret.name);
+  const kept = isRenewed ? "" : memory.given(secret.name);
   if (kept) return kept;
   if (secret.name === "KUBECONFIG") return kubeconfig(session);
   if (isBuildValue(secret.name)) return readLines(prompt, secret, apiAddress(facts.config) && `VITE_API_URL=${apiAddress(facts.config)}`);
@@ -199,6 +212,16 @@ const isBuildValue = (name) => name.startsWith("BUILD_ENV_");
 
 const isForThisMachine = (config, { name }) => deploySecretsOfMachine(config).some((secret) => secret.name === name);
 
+const sendGiven = (secret) => async (session) => {
+  const value = session.memory.given(secret.name);
+  const { problem } = await tryOut(session.facts.config, secret.name, value);
+  if (problem) throw new Error(problem);
+  sendSecret(session, secret.name, value);
+};
+
+const givenSecret = ({ memory }, secret) =>
+  isLine(secret) && memory.given(secret.name) ? { what: `send ${secret.name} to GitHub`, run: sendGiven(secret) } : undefined;
+
 const secretStep = (facts, secret, { group = GROUP, needs = [] } = {}) => ({
   id: `secret-${secret.name}`,
   group,
@@ -208,6 +231,7 @@ const secretStep = (facts, secret, { group = GROUP, needs = [] } = {}) => ({
     if (facts.github.secrets.has(secret.name)) return done(secret.name);
     return (secret.optional ? optional : missing)(`GitHub does not have ${secret.name}`);
   },
+  apply: givenSecret(facts, secret),
   run: async (session) => {
     const value = await valueOf(session, secret);
     if (!value) return session.prompt.tell("Skipped for now.");
@@ -247,6 +271,7 @@ export const githubSteps = (facts) => {
       needs: ["sign-in"],
       status: () => doneWhen(github.isThere, `${nameOf(config)}${github.isPrivate ? ", private" : ", public"}`, `${nameOf(config)} does not exist, or you cannot reach it`),
       run: async (session) => (github.isThere ? session.open(`https://github.com/${nameOf(config)}`) : createRepository(session)),
+      apply: { what: `create ${nameOf(config)}, private`, run: (session) => makeRepository(session, "private") },
     },
     {
       id: "labels",
@@ -255,6 +280,7 @@ export const githubSteps = (facts) => {
       needs: ["repository-there"],
       status: () => doneWhen(absent.length === 0, "all of them", listOf(absent.map(({ name }) => name))),
       run: createLabels,
+      apply: { what: `create the labels ${absent.map(({ name }) => name).join(", ")}`, run: createLabels },
     },
     {
       id: "environment",
@@ -263,6 +289,7 @@ export const githubSteps = (facts) => {
       needs: ["repository-there"],
       status: () => doneWhen(github.hasEnvironment, config.ci.deploy.environment, `${config.ci.deploy.environment} does not exist`),
       run: createEnvironment,
+      apply: { what: `create the environment ${config.ci.deploy.environment}`, run: createEnvironment },
     },
     { id: "bot", group: GROUP, title: "Release bot", needs: ["repository-there"], status: () => botStatus(facts), run: setUpBot },
     ...githubSecrets(config).filter(({ name }) => !BOT_SECRETS.includes(name) && !isBuildValue(name)).map((secret) => secretStep(facts, secret)),

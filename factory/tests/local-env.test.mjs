@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
@@ -30,6 +30,22 @@ test("a unit added later gets a free port, the frontends its address, and nothin
 
   writeEnvFiles(root, configWith(ui, api));
   assert.equal(readFileSync(file, "utf8"), text);
+});
+
+test("the tokens only GitHub needs have a file of their own, which keeps what is filled in", () => {
+  const github = path.join(root, ".shop/github.env");
+  const claude = { ...configWith(api), agents: { ci_runner: "claude" } };
+  rmSync(github, { force: true });
+  writeEnvFiles(root, { ...claude, agents: { ci_runner: "none" } });
+  assert.match(readFileSync(github, "utf8"), /^REPO_PAT=$/m);
+  assert.doesNotMatch(readFileSync(github, "utf8"), /CLAUDE_CODE_OAUTH_TOKEN|RELEASE_BOT_PRIVATE_KEY/);
+  assert.equal(statSync(github).mode & 0o777, 0o600);
+
+  writeFileSync(github, readFileSync(github, "utf8").replace("REPO_PAT=", "REPO_PAT=mine"));
+  writeEnvFiles(root, claude);
+  assert.match(readFileSync(github, "utf8"), /^REPO_PAT=mine$/m);
+  assert.match(readFileSync(github, "utf8"), /^CLAUDE_CODE_OAUTH_TOKEN=$/m);
+  assert.doesNotMatch(readFileSync(path.join(root, ".shop/deploy.env"), "utf8"), /REPO_PAT/);
 });
 
 test("both ways to start a project use the same port", () => {

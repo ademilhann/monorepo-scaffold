@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { deploySecretsOfMachine } from "./secrets.mjs";
+import { deploySecretsOfMachine, secretsOnlyGithubHas } from "./secrets.mjs";
 
 const OWNER_ONLY = 0o600;
 const FIRST_PORT = 9080;
@@ -47,33 +47,45 @@ const localEnv = (config, values = new Map()) => {
   ].join("\n");
 };
 
-const withMissingValues = (text, config) => {
+const withMissingValues = (text, make) => {
   const values = valuesIn(text);
-  const missing = [...valuesIn(localEnv(config, values))].filter(([name]) => !values.has(name));
+  const missing = [...valuesIn(make(values))].filter(([name]) => !values.has(name));
   if (missing.length === 0) return text;
   return `${text.trimEnd()}\n\n${missing.map(([name, value]) => `${name}=${value}`).join("\n")}\n`;
 };
 
-const deployEnv = (config) => {
-  const secrets = deploySecretsOfMachine(config);
-  return [
+const emptyValues = (secrets) => secrets.flatMap((secret) => [`# ${secret.purpose}`, `${secret.name}=`]);
+
+const deployEnv = (config) =>
+  [
     "# Values make deploy, make undo and make k8s-bootstrap need. Never commit this file.",
     "# GitHub does not give a secret back, so the release by hand reads its own copy from here.",
     "",
-    ...secrets.flatMap((secret) => [`# ${secret.purpose}`, `${secret.name}=`]),
+    ...emptyValues(deploySecretsOfMachine(config)),
     "",
   ].join("\n");
-};
+
+const githubEnv = (config) =>
+  [
+    "# Tokens only GitHub needs. make init-apply sends them there; empty them afterwards. Never commit this file.",
+    "",
+    ...emptyValues(secretsOnlyGithubHas(config)),
+    "",
+  ].join("\n");
 
 export const writeEnvFiles = (root, config) => {
   const folder = path.join(root, envFolder(config));
   mkdirSync(folder, { recursive: true });
-  const files = { "local.env": localEnv(config), "deploy.env": deployEnv(config) };
-  return Object.entries(files).map(([name, text]) => {
+  const files = {
+    "local.env": { make: (values) => localEnv(config, values), grows: true },
+    "deploy.env": { make: () => deployEnv(config), grows: false },
+    "github.env": { make: () => githubEnv(config), grows: true },
+  };
+  return Object.entries(files).map(([name, { make, grows }]) => {
     const file = path.join(folder, name);
     const created = !existsSync(file);
-    if (created) writeFileSync(file, text);
-    else if (name === "local.env") writeFileSync(file, withMissingValues(readFileSync(file, "utf8"), config));
+    if (created) writeFileSync(file, make());
+    else if (grows) writeFileSync(file, withMissingValues(readFileSync(file, "utf8"), make));
     chmodSync(file, OWNER_ONLY);
     return { file: `${envFolder(config)}/${name}`, created };
   });

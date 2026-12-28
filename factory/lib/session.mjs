@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { applyPlan, planOf, realFailures } from "./apply.mjs";
 import { chooseStep, plainLines } from "./board.mjs";
 import { startCommands } from "./summary.mjs";
 import { readFacts } from "./facts.mjs";
@@ -155,11 +156,39 @@ export const openSession = (root, prompt) => {
     return done === total;
   };
 
+  const sayLeft = (steps) => {
+    if (steps.length === 0) return;
+    prompt.say(`\nStill open; make init-doctor does it with you:\n${plainLines(steps).map((line) => `  ${line}`).join("\n")}`);
+  };
+
+  const applyAll = async ({ isAgreed }) => {
+    const { facts, steps } = await look();
+    if (!facts.isCreated) throw new Error("Nothing is created yet. Run make init first.");
+    const { ready, left } = planOf(steps);
+    if (ready.length === 0) {
+      prompt.say("Nothing to apply.");
+      sayLeft(left);
+      return true;
+    }
+    prompt.say(`This is going to happen at ${facts.config.repository.owner}/${facts.config.repository.name}:\n${ready.map(({ apply }) => `  - ${apply.what}`).join("\n")}\n`);
+    if (!isAgreed && !prompt.isInteractive) {
+      prompt.say("Nothing was changed. YES=1 agrees without a question.");
+      return false;
+    }
+    if (!isAgreed && !(await prompt.confirm("Go on?"))) return true;
+    const refused = await applyPlan(ready, { root, prompt, memory, facts, ...tools });
+    const after = await look();
+    const failed = realFailures(refused, after.steps);
+    for (const { step, problem } of failed) prompt.say(`  ${prompt.paint.red(`✗ ${step.title}: ${problem}`)}`);
+    sayLeft(after.steps.filter(({ state }) => state === "missing"));
+    return failed.length === 0;
+  };
+
   const sayStart = async () => {
     const { facts } = await look();
     if (facts.isCreated) prompt.say(`\n  See it run: make dev, or one of them:\n${startCommands(facts.config).map((line) => `    ${line}`).join("\n")}`);
   };
 
-  return { askFirstQuestions, goOn, showBoard, showPlain, sayStart };
+  return { askFirstQuestions, goOn, showBoard, showPlain, applyAll, sayStart };
 };
 
