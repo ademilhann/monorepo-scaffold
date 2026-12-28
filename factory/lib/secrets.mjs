@@ -105,3 +105,12 @@ export const githubSecrets = (config) => [
 ];
 
 export const deploySecretsOfMachine = (config) => deploySecrets(config, "machine");
+
+const isOfBot = ({ name }) => name.startsWith("RELEASE_BOT_");
+
+export const isLine = ({ multiline }) => !multiline;
+
+export const secretsOnlyGithubHas = (config) => {
+  const ofMachine = new Set(deploySecretsOfMachine(config).map(({ name }) => name));
+  return githubSecrets(config).filter((secret) => isLine(secret) && !isOfBot(secret) && !ofMachine.has(secret.name));
+};

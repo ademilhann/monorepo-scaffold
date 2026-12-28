@@ -20,6 +20,8 @@ export const openMemory = (root) => {
   };
   const change = (edit) => writeFile("setup.json", `${JSON.stringify(edit(read()), null, 2)}\n`);
 
+  const valueIn = (file, name) => readEnvFile(inFolder(file))[name] ?? "";
+
   return {
     folder,
     file: inFolder,
@@ -32,7 +34,8 @@ export const openMemory = (root) => {
     forget: (...names) =>
       change((known) => ({ ...known, draft: Object.fromEntries(Object.entries(known.draft).filter(([name]) => !names.includes(name))) })),
     confirm: (name, value = true) => change((known) => ({ ...known, confirmed: { ...known.confirmed, [name]: value } })),
-    value: (name) => readEnvFile(inFolder("deploy.env"))[name] ?? "",
+    value: (name) => valueIn("deploy.env", name),
+    given: (name) => valueIn("github.env", name) || valueIn("deploy.env", name),
     keep: (name, value) => {
       mkdirSync(folder(), { recursive: true });
       saveToEnvFile(inFolder("deploy.env"), name, value, { add: true });

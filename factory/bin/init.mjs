@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { startCommands, summaryOf } from "../lib/summary.mjs";
 import { expandConfig, readRaw, readStacks } from "../lib/config.mjs";
+import { envFolder } from "../lib/local-env.mjs";
 import { openPrompt, Stopped, WentBack } from "../lib/prompt.mjs";
 import { openSession } from "../lib/session.mjs";
 import { applyAnswers, isInitialised, refuseProblems } from "../lib/setup.mjs";
@@ -16,6 +17,8 @@ const { values: options } = parseArgs({
     "skip-install": { type: "boolean", default: false },
     doctor: { type: "boolean", default: false },
     list: { type: "boolean", default: false },
+    apply: { type: "boolean", default: false },
+    yes: { type: "boolean", default: false },
   },
 });
 
@@ -31,7 +34,12 @@ const createFromFile = (prompt) => {
   prompt.say(`Created ${created.join(", ") || "no project"}.`);
   if (!options["skip-install"] && !make("install")) prompt.say("The dependencies are not installed yet.");
   prompt.say(`\nStart everything with make dev, or one of them:\n${startCommands(config).map((line) => `  ${line}`).join("\n")}`);
-  prompt.say("\nmake init-doctor shows what is left and sets it up with you.");
+  prompt.say(`\nmake init-apply sets GitHub up at once, with the tokens you write into ${envFolder(config)}/github.env and deploy.env.`);
+  prompt.say("make init-doctor shows what is left and sets it up with you.");
+};
+
+const apply = async (session) => {
+  if (!(await session.applyAll({ isAgreed: options.yes }))) process.exitCode = 1;
 };
 
 const setUp = async (prompt, session) => {
@@ -57,6 +65,7 @@ const setUp = async (prompt, session) => {
 const prompt = openPrompt();
 try {
   if (options.config) createFromFile(prompt);
+  else if (options.apply) await apply(openSession(root, prompt));
   else await setUp(prompt, openSession(root, prompt));
 } catch (error) {
   if (error instanceof Stopped || error instanceof WentBack) prompt.say(`\n  Saved. ${prompt.paint.bold(options.doctor ? "make init-doctor" : "make init")} goes on where you stopped.`);

@@ -11,6 +11,7 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 - Deploy to Kubernetes, Railway and Coolify, with a watch and an automatic rollback.
 - Agents, skills and guards for Claude Code, Codex and Cursor.
 - The wizard: `make init` asks and explains, `make init-doctor` shows what is missing and sets it up with you, `make add-project` adds projects.
+- `make init-apply` sets GitHub up at once: repository, labels, environment, tokens from files, the first push and the branch rules.
 - `make` finds the JDK a Kotlin project asks for among the installed ones, and `make init-doctor` downloads it when it is missing.
 - `make dev-<unit>` says which address it starts on, and a new project gets its own port in `local.env`.
 - A website in `site/`, published on GitHub Pages, with the documentation as pages to read and search.
