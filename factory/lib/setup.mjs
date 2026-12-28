@@ -8,18 +8,8 @@ import { envFolder, writeEnvFiles } from "./local-env.mjs";
 import { syncFiles } from "./render.mjs";
 import { createProject } from "./scaffold.mjs";
 import { fillTokens } from "./template.mjs";
+import { SCAFFOLD_ONLY } from "./update.mjs";
 
-const SCAFFOLD_ONLY = [
-  ".github/workflows/scaffold-ci.yml",
-  ".github/workflows/site.yml",
-  ".github/ISSUE_TEMPLATE/feature.yml",
-  "CHANGELOG.md",
-  "CODE_OF_CONDUCT.md",
-  "CONTRIBUTING.md",
-  "SUPPORT.md",
-  "factory/tests/site.test.mjs",
-  "site",
-];
 const IGNORED_FOLDER = /^\.ms\/$/m;
 
 const read = (root, file) => readFileSync(path.join(root, file), "utf8");

@@ -11,6 +11,7 @@
 | `make dev` | starts every unit except the mobile app |
 | `make dev-<unit>` | starts one |
 | `make <project>-<target>` | runs any target of a project; `make help-<project>` lists them |
+| `make factory-update` | takes over newer factory files, on a branch; see [Update from the scaffold](update.md) |
 | `make check` | runs `before-commit` of every project |
 
 ## Local values
