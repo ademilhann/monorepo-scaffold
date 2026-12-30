@@ -1,0 +1,10 @@
+contract: 1
+kind: step
+name: branch_name
+title: Check the name of the branch
+help: The name says who made a change and for what. A name nobody agreed on is refused.
+
+stage: pull_request
+blocks: true
+needs: []
+writes: []

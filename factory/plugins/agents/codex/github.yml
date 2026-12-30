@@ -1,0 +1,23 @@
+    # Codex runs without root (safety-strategy drop-sudo) and without the network unless it develops.
+    - name: Run Codex
+      id: codex
+      if: steps.agent.outputs.way == 'codex'
+      uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+      with:
+        openai-api-key: ${{ inputs.agent-secret }}
+        model: ${{ steps.agent.outputs.model }}
+        sandbox: ${{ inputs.access == 'develop' && 'danger-full-access' || 'workspace-write' }}
+        allow-bots: true
+        codex-args: ${{ inputs.output-dir != '' && format('["--add-dir", "{0}"]', inputs.output-dir) || '[]' }}
+        prompt: ${{ inputs.prompt }}
+      env:
+        GH_TOKEN: ${{ inputs.access == 'develop' && inputs.github-token || '' }}
+
+    # The action does not tell how many tokens Codex used, so the record of the run holds no cost.
+    - name: Write down the run of Codex
+      if: always() && steps.agent.outputs.way == 'codex'
+      shell: bash
+      env:
+        AGENT_JOB: ${{ inputs.job }}
+        OUTCOME: ${{ steps.codex.outcome }}
+      run: bash scripts/agent/job.sh finish "$OUTCOME"

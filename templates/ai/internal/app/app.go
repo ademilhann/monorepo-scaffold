@@ -2,48 +2,67 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"net/http"
 
-	"ms-ai/internal/account"
-	"ms-ai/internal/agent"
-	"ms-ai/internal/request"
-	"ms-ai/internal/store"
-	"ms-ai/internal/web"
+	"sf-ai/internal/account"
+	"sf-ai/internal/agent"
+	"sf-ai/internal/request"
+	"sf-ai/internal/store"
+	"sf-ai/internal/web"
 )
 
 const (
 	defaultPort    = "8080"
-	defaultModel   = "claude-opus-5-6"
 	defaultScreens = "ui/dist"
 )
 
 type Settings struct {
-	Port    string
-	Screens string
-	Key     string
-	Model   string
+	Port     string
+	Screens  string
+	Database string
+	Agent    agent.Choice
 }
 
 func SettingsFrom(read func(string) string) Settings {
+	provider := cmp.Or(read("AI_PROVIDER"), agent.DefaultProvider)
 	return Settings{
-		Port:    cmp.Or(read("PORT"), defaultPort),
-		Screens: cmp.Or(read("SCREENS"), defaultScreens),
-		Key:     read("ANTHROPIC_API_KEY"),
-		Model:   cmp.Or(read("AI_MODEL"), defaultModel),
+		Port:     cmp.Or(read("PORT"), defaultPort),
+		Screens:  cmp.Or(read("SCREENS"), defaultScreens),
+		Database: read("DATABASE_URL"),
+		Agent:    agent.Choice{Provider: provider, Key: read(agent.KeyName(provider)), Model: read("AI_MODEL"), URL: read("AI_URL")},
 	}
 }
 
-func Handler(settings Settings) http.Handler {
-	return web.Server{
-		Requests: request.Service{Store: store.NewMemory(), Agent: agentFor(settings)},
+type App struct {
+	http.Handler
+	Close func() error
+}
+
+func Open(ctx context.Context, settings Settings) (App, error) {
+	answering, err := agent.New(settings.Agent)
+	if err != nil {
+		return App{}, err
+	}
+	conversations, closeStore, err := storeFor(ctx, settings.Database)
+	if err != nil {
+		return App{}, err
+	}
+	server := web.Server{
+		Requests: request.Service{Store: conversations, Agent: answering},
 		User:     account.Guest(),
 		Screens:  http.FileServer(http.Dir(settings.Screens)),
-	}.Handler()
+	}
+	return App{Handler: server.Handler(), Close: closeStore}, nil
 }
 
-func agentFor(settings Settings) request.Agent {
-	if settings.Key == "" {
-		return agent.Scripted{}
+func storeFor(ctx context.Context, address string) (request.Store, func() error, error) {
+	if address == "" {
+		return store.NewMemory(), func() error { return nil }, nil
 	}
-	return agent.NewClaude(settings.Key, settings.Model)
+	database, err := store.Open(ctx, address)
+	if err != nil {
+		return nil, nil, err
+	}
+	return database, database.Close, nil
 }

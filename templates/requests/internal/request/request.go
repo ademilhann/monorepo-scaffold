@@ -37,6 +37,7 @@ var (
 	ErrMonthSpent    = errors.New("The spending limit of this month is reached. You can go on next month.")
 	ErrQuestionWaits = errors.New("the previous question has no answer yet, ask one question at a time")
 	ErrFileGone      = errors.New("the file no longer exists")
+	ErrSessionGone   = errors.New("the session no longer exists")
 	ErrNotFound      = errors.New("Request not found.")
 	ErrNotEnded      = errors.New("This request is still open. You can write what you want to add inside it.")
 )

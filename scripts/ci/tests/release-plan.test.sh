@@ -21,11 +21,11 @@ field() {
   sed -n "s/^$1=//p" <<< "$2"
 }
 
-both="$(printf 'code/ms/ms-api/src/main/A.kt\ncode/ms/ms-ui/src/ui/web/B.tsx\n')"
+both="$(printf 'code/sf/sf-api/src/main/A.kt\ncode/sf/sf-ui/src/ui/web/B.tsx\n')"
 planned="$(bash "$script" plan <<< "$both")"
-assert_eq "every touched unit ships" "ms-api ms-ui-web" "$(field units "$planned")"
-assert_eq "the backend ships first" '["ms-api"]' "$(field wave1 "$planned")"
-assert_eq "the app ships second" '["ms-ui-web"]' "$(field wave2 "$planned")"
+assert_eq "every touched unit ships" "sf-api sf-ui-web" "$(field units "$planned")"
+assert_eq "the backend ships first" '["sf-api"]' "$(field wave1 "$planned")"
+assert_eq "the app ships second" '["sf-ui-web"]' "$(field wave2 "$planned")"
 assert_eq "nothing mobile ships" '[]' "$(field wave3 "$planned")"
 assert_eq "the release is watched" "true" "$(field watched "$planned")"
 
@@ -34,16 +34,16 @@ assert_eq "a docs change is merged" "true" "$(field ready "$docs")"
 assert_eq "it ships nothing" "" "$(field units "$docs")"
 assert_eq "it is not watched" "false" "$(field watched "$docs")"
 
-git update-ref refs/remotes/origin/release-ms-api "$merge_sha"
+git update-ref refs/remotes/origin/release-sf-api "$merge_sha"
 resumed="$(MODE=merged MERGE_SHA="$merge_sha" bash "$script" plan <<< "$both")"
-assert_eq "a released backend is deployed again before its apps" "ms-api ms-ui-web" "$(field units "$resumed")"
-assert_eq "it is not promoted again" '["ms-ui-web"]' "$(field pending "$resumed")"
-git update-ref refs/remotes/origin/release-ms-ui-web "$merge_sha"
+assert_eq "a released backend is deployed again before its apps" "sf-api sf-ui-web" "$(field units "$resumed")"
+assert_eq "it is not promoted again" '["sf-ui-web"]' "$(field pending "$resumed")"
+git update-ref refs/remotes/origin/release-sf-ui-web "$merge_sha"
 assert_eq "a finished release is not repeated" "ready=false" \
   "$(MODE=merged MERGE_SHA="$merge_sha" bash "$script" plan <<< "$both")"
 
-assert_eq "a breaking migration marks its unit" "ms-api" \
-  "$(bash "$script" irreversible "ms-api ms-ui-web" <<< "code/ms/ms-api/src/main/resources/db/migration/V2__x.sql: drop column")"
-assert_eq "no finding marks nothing" "" "$(bash "$script" irreversible "ms-api" < /dev/null)"
+assert_eq "a breaking migration marks its unit" "sf-api" \
+  "$(bash "$script" irreversible "sf-api sf-ui-web" <<< "code/sf/sf-api/src/main/resources/db/migration/V2__x.sql: drop column")"
+assert_eq "no finding marks nothing" "" "$(bash "$script" irreversible "sf-api" < /dev/null)"
 
 finish

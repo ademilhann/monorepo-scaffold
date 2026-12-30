@@ -1,4 +1,5 @@
-import { probe } from "../facts.mjs";
+import { AGENTS } from "../plugins.mjs";
+import { probe } from "../probe.mjs";
 import { done, listOf, missing, optional } from "./state.mjs";
 
 const GROUP = "This computer";
@@ -8,6 +9,7 @@ const NOT_A_TOOL = new Set(["hooks"]);
 const brew = (...names) => [["brew", ["install", ...names]]];
 const cask = (name) => ["brew", ["install", "--cask", name]];
 const apt = (...names) => [["sudo", ["apt-get", "install", "-y", ...names]]];
+const winget = (id) => [["winget", ["install", "--exact", "--id", id]]];
 const npm = (name) => [["npm", ["install", "--global", name]]];
 
 const installersFor = ({ java, python }) => ({
@@ -16,7 +18,11 @@ const installersFor = ({ java, python }) => ({
     kubectl: brew("kubernetes-cli"), docker: [cask("docker-desktop")], mvn: brew("maven"), java: [cask(`temurin@${java}`)], python3: brew(`python@${python}`),
   },
   "apt-get": { git: apt("git"), make: apt("make"), jq: apt("jq"), gh: apt("gh"), curl: apt("curl"), docker: apt("docker.io"), mvn: apt("maven"), java: apt(`openjdk-${java}-jdk-headless`), python3: apt("python3", "python3-venv") },
-  npm: { claude: npm("@anthropic-ai/claude-code"), codex: npm("@openai/codex") },
+  winget: {
+    git: winget("Git.Git"), make: winget("ezwinports.make"), jq: winget("jqlang.jq"), node: winget("OpenJS.NodeJS.LTS"), gh: winget("GitHub.cli"), gitleaks: winget("Gitleaks.Gitleaks"), go: winget("GoLang.Go"),
+    kubectl: winget("Kubernetes.kubectl"), docker: winget("Docker.DockerDesktop"), java: winget(`EclipseAdoptium.Temurin.${java}.JDK`), python3: winget(`Python.Python.${python}`),
+  },
+  npm: Object.fromEntries(AGENTS.filter((agent) => agent.npm).map((agent) => [agent.command, npm(agent.npm)])),
 });
 
 const installerOf = async (tool, toolchains) => {
@@ -57,6 +63,7 @@ const dependencyStep = ({ uninstalled, git }) => ({
   id: "dependencies",
   group: GROUP,
   title: "Dependencies and git hooks",
+  isAutomatic: true,
   status: () => {
     if (uninstalled.length > 0) return missing(`${listOf(uninstalled)} not installed`);
     return git.hasHooks ? done("installed") : missing("the git hooks are off");

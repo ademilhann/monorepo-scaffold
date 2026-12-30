@@ -88,3 +88,105 @@ jobs:
       - name: Build its image
         if: matrix.stack != 'expo'
         run: docker build --build-arg APP_TYPE=web "code/shop/${{ matrix.project }}"
+
+  windows:
+    name: Windows (${{ matrix.part }})
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [factory, scripts, product]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: What is there
+        run: |
+          for t in make jq node bash winget python python3 gh gitleaks; do echo "$t: $(command -v $t || true)"; done
+          jq --version; make --version | head -2; winget --version || true
+      - name: The commands from cmd
+        shell: cmd
+        run: make help
+      - name: The commands from PowerShell
+        shell: pwsh
+        run: .\make help
+      - name: Install what the scripts need, the way the wizard does
+        if: matrix.part == 'scripts'
+        shell: pwsh
+        run: |
+          foreach ($id in "Git.Git", "ezwinports.make", "jqlang.jq", "OpenJS.NodeJS.LTS", "GitHub.cli", "GoLang.Go", "Kubernetes.kubectl", "Docker.DockerDesktop", "EclipseAdoptium.Temurin.25.JDK", "Python.Python.3.13") {
+            winget show --exact --id $id --source winget --accept-source-agreements --disable-interactivity | Out-Null
+            if ($LASTEXITCODE -ne 0) { echo "winget does not know $id"; exit 1 }
+          }
+          winget install --exact --id Gitleaks.Gitleaks --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
+          [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ } | Add-Content $env:GITHUB_PATH
+          "$env:LOCALAPPDATA\Microsoft\WinGet\Links" | Add-Content $env:GITHUB_PATH
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: matrix.part == 'product'
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Test the factory
+        if: matrix.part == 'factory'
+        timeout-minutes: 8
+        run: node --test --test-timeout 120000 'factory/tests/*.test.mjs'
+      # scripts/ci is left out: it runs on the Git host, which is always Linux.
+      - name: Test the scripts
+        if: matrix.part == 'scripts'
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: core.autocrlf, GIT_CONFIG_VALUE_0: "false" }
+        run: |
+          export log_dir="$(mktemp -d)"
+          run_suite() {
+            local log="${log_dir}/$(basename "$1").log"
+            timeout 240 bash "$1" > "$log" 2>&1 && return 0
+            echo "FAILED $1"; grep -vE '^  ok' "$log" | tail -25
+            return 1
+          }
+          export -f run_suite
+          find scripts -path '*/tests/*.test.sh' -not -path 'scripts/ci/*' | sort | xargs -P 4 -I{} bash -c 'run_suite {}'
+      - name: Create a product
+        if: matrix.part == 'product'
+        shell: pwsh
+        run: .\make init CONFIG=factory/tests/answers.yml
+      - name: Look at the machine and the files
+        if: matrix.part == 'product'
+        shell: pwsh
+        run: |
+          .\make factory-check
+          .\make doctor
+          .\make init-doctor LIST=1
+          exit 0
+      - name: Check the projects
+        if: matrix.part == 'product'
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($project in "shop-api", "shop-hooks", "shop-node", "shop-tools", "shop-ui", "shop-mobile", "shop-ai") {
+            .\make "$project-before-commit"
+            if ($LASTEXITCODE -ne 0) { $failed = 1; echo "FAILED $project" }
+          }
+          # Its tests need a database in a Linux container, which the Windows machines of GitHub cannot start.
+          .\make shop-requests-arch-check
+          if ($LASTEXITCODE -ne 0) { $failed = 1; echo "FAILED shop-requests" }
+          exit $failed
+      - name: Start the units and look at them
+        if: matrix.part == 'product'
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($unit in "shop-api", "shop-node", "shop-hooks", "shop-tools", "shop-ui-web") {
+            .\make "try-$unit"
+            if ($LASTEXITCODE -ne 0) { $failed = 1; echo "FAILED $unit" }
+          }
+          exit $failed
+      - name: Open the panel
+        if: matrix.part == 'product'
+        timeout-minutes: 8
+        run: |
+          cmd //c "make panel PORT=4321 OPEN=no" > panel.log 2>&1 &
+          for _ in $(seq 30); do grep -q 4321 panel.log && break; sleep 1; done
+          cat panel.log
+          curl -fsS "$(grep -oE 'http://[^ ]+' panel.log | head -1)" | grep -i "<title>"

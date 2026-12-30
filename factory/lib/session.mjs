@@ -1,20 +1,25 @@
-import { spawn, spawnSync } from "node:child_process";
-import { applyPlan, planOf, realFailures } from "./apply.mjs";
+import { spawnSync } from "node:child_process";
+import { applyPlan, planLines, planOf, realFailures } from "./apply.mjs";
 import { chooseStep, plainLines } from "./board.mjs";
 import { startCommands } from "./summary.mjs";
 import { readFacts } from "./facts.mjs";
 import { openMemory } from "./memory.mjs";
+import { openAddress } from "./open-address.mjs";
 import { Stopped, WentBack } from "./prompt.mjs";
-import { nextOf, progressOf, stepsOf } from "./steps.mjs";
+import { partsToChange } from "./parts.mjs";
+import { changesOf } from "./render.mjs";
+import { syncAll } from "./setup.mjs";
+import { leftoverSecrets } from "./secrets.mjs";
+import { startable } from "./system.mjs";
+import { automaticOf, nextOf, progressOf, stepsOf } from "./steps.mjs";
 
-const OPENERS = { darwin: "open", linux: "xdg-open", win32: "explorer" };
 const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
 const FRAME_TIME = 90;
 const CLEAR = "\x1b[H\x1b[2J";
 const FIRST_GROUP = "Your product";
 
 const whileLooking = async (prompt, work) => {
-  if (!prompt.isInteractive) return work();
+  if (!prompt.isTerminal) return work();
   let frame = 0;
   const { output, paint } = prompt;
   const draw = () => output.write(`\r  ${paint.cyan(FRAMES[frame++ % FRAMES.length])} ${paint.dim("Looking at what is there")}`);
@@ -29,14 +34,14 @@ const whileLooking = async (prompt, work) => {
 };
 
 const toolsOf = (root, prompt) => {
-  const start = (command, args, options) => spawnSync(command, args, { cwd: root, ...options });
+  const start = (command, args, options) => spawnSync(...startable(command, args), { cwd: root, ...options });
   const reported = (what, { status, stderr, error }) => {
     if (status !== 0) throw new Error(`${what}: ${(error?.message ?? String(stderr)).trim().split("\n")[0]}`);
-    prompt.say(`  ${prompt.paint.green("✓")} ${what}`);
+    prompt.done(what);
   };
   const gh = (what, args, input) => reported(what, start("gh", args, { input, encoding: "utf8" }));
   return {
-    run: (command, args, options) => start(command, args, { stdio: [prompt.isInteractive ? "inherit" : "ignore", "inherit", "inherit"], ...options }).status === 0,
+    run: (command, args, options) => start(command, args, { stdio: [prompt.isTerminal ? "inherit" : "ignore", "inherit", "inherit"], ...options }).status === 0,
     feed: (command, args, input) => reported(command, start(command, args, { input, encoding: "utf8" })),
     gh: {
       do: gh,
@@ -45,12 +50,12 @@ const toolsOf = (root, prompt) => {
     open: (address) => {
       prompt.say(`  ${prompt.paint.cyan(address)}\n`);
       if (!prompt.isInteractive) return;
-      const opener = spawn(OPENERS[process.platform] ?? "xdg-open", [address], { stdio: "ignore", detached: true });
-      opener.on("error", () => {});
-      opener.unref();
+      openAddress(address);
     },
   };
 };
+
+const sizeOf = ({ files, ready }) => files.length + ready.length;
 
 const nameOf = ({ isCreated, raw, draft }) => (isCreated ? raw.product.title || raw.product.name : draft.product?.title ?? "Your product");
 
@@ -67,6 +72,24 @@ export const openSession = (root, prompt) => {
     if (prompt.isInteractive && facts.isCreated) prompt.say(`\n  ${prompt.paint.dim(step.group)} ${prompt.paint.dim("›")} ${prompt.paint.bold(step.title)}\n`);
     await step.run({ root, prompt, memory, facts, ...tools });
     return "";
+  };
+
+  const triedAlone = new Set();
+
+  const catchUp = async () => {
+    for (;;) {
+      const known = await look();
+      const step = known.facts.isCreated && prompt.isInteractive && automaticOf(known.steps, triedAlone);
+      if (!step) return known;
+      triedAlone.add(step.id);
+      prompt.say(`\n  ${prompt.paint.dim("Done for you:")} ${prompt.paint.bold(step.title)}\n`);
+      try {
+        await (step.apply?.run ?? step.run)({ root, prompt, memory, facts: known.facts, ...tools });
+      } catch (error) {
+        if (error instanceof Stopped) throw error;
+        prompt.say(`\n  ${prompt.paint.red(`✗ ${error.message}`)}`);
+      }
+    }
   };
 
   const recallAnswers = ({ facts, steps }) => {
@@ -105,7 +128,7 @@ export const openSession = (root, prompt) => {
     const skipped = new Set();
     let tried = "";
     for (;;) {
-      const { facts, steps } = await look();
+      const { facts, steps } = await catchUp();
       const last = steps.find(({ id }) => id === tried);
       if (last?.state === "missing") prompt.say(`\n  ${prompt.paint.red(`✗ ${last.title} is still open: ${last.note}`)}`);
       const step = nextOf(steps, skipped);
@@ -132,7 +155,7 @@ export const openSession = (root, prompt) => {
     let message = firstMessage;
     let last = "";
     for (;;) {
-      const { facts, steps } = await look();
+      const { facts, steps } = await catchUp();
       const next = nextOf(steps);
       const known = steps.findIndex(({ id }) => id === last);
       const isStillOpen = known >= 0 && steps[known].state !== "done";
@@ -149,6 +172,15 @@ export const openSession = (root, prompt) => {
     }
   };
 
+  const runOne = async (id) => {
+    const { facts, steps } = await look();
+    const step = steps.find((candidate) => candidate.id === id);
+    if (!step) throw new Error(`There is no step "${id}" any more.`);
+    const problem = await runStep(step, facts);
+    if (problem) throw new Error(problem);
+    await catchUp();
+  };
+
   const showPlain = async () => {
     const { facts, steps } = await look();
     const { done, total } = progressOf(steps);
@@ -161,25 +193,52 @@ export const openSession = (root, prompt) => {
     prompt.say(`\nStill open; make init-doctor does it with you:\n${plainLines(steps).map((line) => `  ${line}`).join("\n")}`);
   };
 
-  const applyAll = async ({ isAgreed }) => {
+  const readPlan = async () => {
     const { facts, steps } = await look();
     if (!facts.isCreated) throw new Error("Nothing is created yet. Run make init first.");
-    const { ready, left } = planOf(steps);
-    if (ready.length === 0) {
-      prompt.say("Nothing to apply.");
+    const files = [...partsToChange(root, facts.raw), ...changesOf(root, facts.config)];
+    return {
+      facts,
+      files,
+      ...planOf(steps, { hasFileChanges: files.length > 0 }),
+      unsupported: steps.filter(({ state, apply, isOutOfReach }) => state === "optional" && (apply || isOutOfReach)),
+      leftovers: leftoverSecrets(facts.config, facts.host.secrets),
+    };
+  };
+
+  const sayPlan = (plan) => {
+    const { owner, name } = plan.facts.config.repository;
+    const size = sizeOf(plan);
+    prompt.say(`${owner}/${name}: ${size === 0 ? "nothing to apply" : `${size} to apply`}\n`);
+    for (const line of planLines(plan)) prompt.say(line);
+  };
+
+  const showPlan = async () => {
+    const plan = await readPlan();
+    sayPlan(plan);
+    sayLeft(plan.left);
+    prompt.say(sizeOf(plan) > 0 ? "\nNothing was changed. make apply does it." : "\nNothing was changed.");
+  };
+
+  const applyAll = async ({ isAgreed }) => {
+    const plan = await readPlan();
+    const { facts, files, ready, left } = plan;
+    sayPlan(plan);
+    if (sizeOf(plan) === 0) {
       sayLeft(left);
       return true;
     }
-    prompt.say(`This is going to happen at ${facts.config.repository.owner}/${facts.config.repository.name}:\n${ready.map(({ apply }) => `  - ${apply.what}`).join("\n")}\n`);
     if (!isAgreed && !prompt.isInteractive) {
       prompt.say("Nothing was changed. YES=1 agrees without a question.");
       return false;
     }
     if (!isAgreed && !(await prompt.confirm("Go on?"))) return true;
+    if (files.length > 0) await syncAll(root);
     const refused = await applyPlan(ready, { root, prompt, memory, facts, ...tools });
     const after = await look();
     const failed = realFailures(refused, after.steps);
     for (const { step, problem } of failed) prompt.say(`  ${prompt.paint.red(`✗ ${step.title}: ${problem}`)}`);
+    if (files.length > 0 || ready.some(({ apply }) => apply.changesFiles)) prompt.say("\nFiles changed. Commit them, then run make apply once more for what waits for the commit.");
     sayLeft(after.steps.filter(({ state }) => state === "missing"));
     return failed.length === 0;
   };
@@ -189,6 +248,6 @@ export const openSession = (root, prompt) => {
     if (facts.isCreated) prompt.say(`\n  See it run: make dev, or one of them:\n${startCommands(facts.config).map((line) => `    ${line}`).join("\n")}`);
   };
 
-  return { askFirstQuestions, goOn, showBoard, showPlain, applyAll, sayStart };
+  return { askFirstQuestions, catchUp, goOn, runOne, showBoard, showPlain, showPlan, applyAll, sayStart };
 };
 

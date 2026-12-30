@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/chat"
+	"sf-requests/internal/request"
 )
 
 const (
@@ -16,13 +17,17 @@ const (
 	defaultScreens = "ui/dist"
 	centsPerDollar = 100
 	encrypted      = "https://"
+	claude         = "claude"
+	claudeKeyName  = "ANTHROPIC_API_KEY"
 
 	escapedLineBreak = `\n`
 )
 
 type settings struct {
 	databaseURL   string
-	anthropicKey  string
+	provider      string
+	agentKey      string
+	model         chat.Provider
 	githubAppID   string
 	githubAppKey  string
 	adminLogin    string
@@ -40,11 +45,15 @@ func (s settings) isEncrypted() bool {
 }
 
 func readSettings(read func(string) string) (settings, error) {
-	found := settings{port: cmp.Or(read("PORT"), defaultPort), screens: cmp.Or(read("SCREENS"), defaultScreens), limits: request.DefaultLimits()}
+	found := settings{provider: cmp.Or(read("AI_PROVIDER"), claude), port: cmp.Or(read("PORT"), defaultPort), screens: cmp.Or(read("SCREENS"), defaultScreens), limits: request.DefaultLimits()}
+	keyName, err := found.chooseModel(read)
+	if err != nil {
+		return settings{}, err
+	}
 	var missing []string
 	for name, target := range map[string]*string{
 		"DATABASE_URL":           &found.databaseURL,
-		"ANTHROPIC_API_KEY":      &found.anthropicKey,
+		keyName:                  &found.agentKey,
 		"GITHUB_APP_ID":          &found.githubAppID,
 		"GITHUB_APP_PRIVATE_KEY": &found.githubAppKey,
 		"ADMIN_LOGIN":            &found.adminLogin,
@@ -52,7 +61,7 @@ func readSettings(read func(string) string) (settings, error) {
 		"ADMIN_PASSWORD":         &found.adminPassword,
 		"SITE_URL":               &found.siteURL,
 	} {
-		if *target = read(name); *target == "" {
+		if *target = read(name); *target == "" && !(name == keyName && found.model.IsFree) {
 			missing = append(missing, name)
 		}
 	}
@@ -76,6 +85,18 @@ func readSettings(read func(string) string) (settings, error) {
 	}
 	found.zone = zone
 	return found, nil
+}
+
+func (s *settings) chooseModel(read func(string) string) (keyName string, err error) {
+	if s.provider == claude {
+		return claudeKeyName, nil
+	}
+	known, found := chat.ProviderNamed(s.provider)
+	if !found {
+		return "", fmt.Errorf("AI_PROVIDER is %q, but it has to be one of %s", s.provider, strings.Join(append([]string{claude}, chat.ProviderNames()...), ", "))
+	}
+	s.model, err = known.With(read("AI_MODEL"), read("AI_URL"), read("AI_PRICE_USD"))
+	return known.KeyName, err
 }
 
 func readDollars(name, value string, cents *int64) error {

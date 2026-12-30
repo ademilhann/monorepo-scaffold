@@ -3,8 +3,8 @@ package home
 import (
 	"net/http"
 
-	"ms-api/internal/cs/setting"
-	"ms-api/internal/modules/greeting/domain"
+	"sf-api/internal/cs/setting"
+	"sf-api/internal/modules/greeting/domain/service"
 )
 
 type HomeResponse struct {
@@ -13,7 +13,7 @@ type HomeResponse struct {
 }
 
 type Controller struct {
-	Greetings domain.Service
+	Greetings service.GreetingQueryService
 	Settings  setting.Settings
 }
 

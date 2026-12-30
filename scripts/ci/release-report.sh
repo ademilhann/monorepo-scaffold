@@ -113,7 +113,7 @@ print_release() {
   echo "$lines"
   if grep -q 'tests or the build' <<< "$lines"; then
     echo
-    echo "If the failure was temporary, run the Deploy workflow from \`${RELEASE_PREFIX}<unit>\` on the [Actions](${ACTIONS_URL:-}) page with the operation \`deploy\`. If the code is wrong, the pull request that fixes it releases again."
+    echo "If the failure was temporary, ${DEPLOY_AGAIN:-run the Deploy workflow from \`${RELEASE_PREFIX}<unit>\` on the [Actions](${ACTIONS_URL:-}) page with the operation \`deploy\`}. If the code is wrong, the pull request that fixes it releases again."
   fi
 }
 

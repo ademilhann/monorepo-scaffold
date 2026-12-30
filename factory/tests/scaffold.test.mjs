@@ -42,7 +42,7 @@ const everyFile = () =>
 test("nothing keeps the name of the scaffold", () => {
   const left = everyFile().filter((file) => {
     const text = `${file.slice(root.length)}\n${readFileSync(file, "utf8")}`;
-    return /\bMS\b|\bms-(api|ui|mobile|ai|requests|custom)\b|com[./]ms\b/.test(text);
+    return /\bSF\b|\bsf-(api|ui|mobile|ai|requests|custom)\b|com[./]sf\b/.test(text);
   });
   assert.deepEqual(left, []);
 });
@@ -54,7 +54,7 @@ test("a Kotlin project lives in its own package", () => {
 
 test("a UI project gets exactly the apps that were asked for", () => {
   assert.deepEqual(readdirSync(path.join(root, "code/shop/shop-ui/src/ui")).sort(), ["back-office", "site"]);
-  assert.match(read("shop-ui/src/ui/back-office/BackOfficeApp.tsx"), /export const BackOfficeApp[\s\S]*Corner Shop Back Office/);
+  assert.match(read("shop-ui/src/ui/back-office/pages/home/HomePage.tsx"), /export const HomePage[\s\S]*Corner Shop Back Office/);
   const manifest = JSON.parse(read("shop-ui/package.json"));
   assert.equal(manifest["back-officeVersion"], "0.1.0");
   assert.equal("webVersion" in manifest, false);
@@ -64,7 +64,7 @@ test("a UI project gets exactly the apps that were asked for", () => {
 test("a mobile project finds the kernel, or brings its own", () => {
   assert.match(read("shop-app/tsconfig.json"), /"\.\.\/shop-ui\/src\/common\/\*"/);
   assert.match(read("shop-alone/tsconfig.json"), /"\.\/shared\/\*"/);
-  assert.ok(existsSync(path.join(root, "code/shop/shop-alone/shared/core/mvvm/ViewModel.ts")));
+  assert.ok(existsSync(path.join(root, "code/shop/shop-alone/shared/core/concurrency/StateFlow.ts")));
   assert.equal(existsSync(path.join(root, "code/shop/shop-alone/shared/ui/react")), false);
   assert.equal(JSON.parse(read("shop-app/app.json")).expo.ios.bundleIdentifier, "org.corner.app");
 });

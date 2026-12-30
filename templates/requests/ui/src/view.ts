@@ -249,7 +249,7 @@ const DOLLARS = new Intl.NumberFormat("en", { style: "currency", currency: "USD"
 export const dayOf = (moment: string) => DAY.format(new Date(moment));
 export const dollars = (cents: number) => DOLLARS.format(cents / 100);
 
-const APP_NAME = "MS Requests";
+const APP_NAME = "SF Requests";
 const WHOLE = 100;
 const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;

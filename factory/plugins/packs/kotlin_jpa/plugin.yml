@@ -1,0 +1,12 @@
+contract: 1
+kind: pack
+name: kotlin_jpa
+title: "Kotlin with JPA"
+help: "entities and queries, for a Kotlin project that adds Spring Data JPA"
+
+source:
+  address: "https://github.com/Kotlin/kotlin-agent-skills"
+  ref: HEAD
+  commit: "698af2dc51df8052a29284f14e6494805c23989d"
+  folder: skills
+  only: [kotlin-backend-jpa-entity-mapping]

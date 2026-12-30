@@ -1,0 +1,16 @@
+contract: 1
+kind: registry
+name: custom
+title: Another registry
+
+settings:
+  image_prefix: { required: true, example: registry.acme.example/shop }
+
+secrets:
+  - name: REGISTRY_USERNAME
+    title: Registry user
+    purpose: account that pushes images
+  - name: REGISTRY_PASSWORD
+    title: Registry password
+    purpose: token of that account (write:packages for ghcr)
+    how: A token or password that may push images.

@@ -1,0 +1,11 @@
+contract: 1
+kind: step
+name: test_guard
+title: Show removed and weakened tests
+help: So that nobody makes a check green by making it weaker without you noticing.
+
+stage: pull_request
+blocks: false
+rules: base
+needs: []
+writes: [description]

@@ -11,7 +11,7 @@ export function NewsScreen({ explain }: { explain: (error: unknown) => string })
     <div className="column news">
       <div className="intro">
         <h1>News</h1>
-        <p>Changes to MS that came from your requests and are live.</p>
+        <p>Changes to SF that came from your requests and are live.</p>
       </div>
       <Problem text={problem} />
       {!news && !problem && <Loading />}

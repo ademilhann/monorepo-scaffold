@@ -29,7 +29,7 @@ body_file="$(mktemp)"
 trap 'rm -f "$body_file"' EXIT
 
 locks="$(jq -cn --arg api "PR #5 broke
-$(marker ms-api)" --arg ui "$(marker "ms-ui-admin ms-mobile")" \
+$(marker sf-api)" --arg ui "$(marker "sf-ui-admin sf-mobile")" \
   '[{number: 12, body: $api}, {number: 13, body: $ui}, {number: 14, body: null}]')"
 
 blocking_for() {
@@ -38,17 +38,17 @@ blocking_for() {
 }
 
 echo "blocking_locks"
-assert_eq "a lock on the same app blocks" "12" "$(blocking_for "adds a page" "ms-api")"
-assert_eq "locks on other apps do not" "" "$(blocking_for "adds a page" "ms-ui-web")"
-assert_eq "one shared app is enough" "12 13" "$(blocking_for "adds a page" "ms-api ms-mobile")"
-assert_eq "a similar app name is another app" "" "$(blocking_for "adds a page" "ms-ui")"
+assert_eq "a lock on the same app blocks" "12" "$(blocking_for "adds a page" "sf-api")"
+assert_eq "locks on other apps do not" "" "$(blocking_for "adds a page" "sf-ui-web")"
+assert_eq "one shared app is enough" "12 13" "$(blocking_for "adds a page" "sf-api sf-mobile")"
+assert_eq "a similar app name is another app" "" "$(blocking_for "adds a page" "sf-ui")"
 assert_eq "a PR that releases nothing is never blocked" "" "$(blocking_for "docs" "")"
-assert_eq "the PR that closes a lock passes it" "13" "$(blocking_for "Closes #12" "ms-api ms-mobile")"
-assert_eq "every GitHub keyword counts" "" "$(blocking_for "this fixes: #12 and Resolved #13" "ms-api ms-mobile")"
-assert_eq "a longer number is another issue" "12" "$(blocking_for "Closes #123" "ms-api")"
-assert_eq "a shorter number is another issue" "12" "$(blocking_for "Closes #1" "ms-api")"
-assert_eq "a mention does not close" "12" "$(blocking_for "see #12" "ms-api")"
-assert_eq "no open lock blocks nothing" "" "$(printf 'x' > "$body_file"; blocking_locks "$body_file" ms-api <<< '[]')"
+assert_eq "the PR that closes a lock passes it" "13" "$(blocking_for "Closes #12" "sf-api sf-mobile")"
+assert_eq "every GitHub keyword counts" "" "$(blocking_for "this fixes: #12 and Resolved #13" "sf-api sf-mobile")"
+assert_eq "a longer number is another issue" "12" "$(blocking_for "Closes #123" "sf-api")"
+assert_eq "a shorter number is another issue" "12" "$(blocking_for "Closes #1" "sf-api")"
+assert_eq "a mention does not close" "12" "$(blocking_for "see #12" "sf-api")"
+assert_eq "no open lock blocks nothing" "" "$(printf 'x' > "$body_file"; blocking_locks "$body_file" sf-api <<< '[]')"
 
 echo
 echo "${pass_count} passed, ${fail_count} failed"

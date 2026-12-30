@@ -22,7 +22,7 @@ const signIn = async (page: Page, login: string, password: string) => {
   await page.getByLabel("User name").fill(login);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "What should change in MS?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What should change in SF?" })).toBeVisible();
 };
 
 const inviteUser = async (page: Page, name: string) => {

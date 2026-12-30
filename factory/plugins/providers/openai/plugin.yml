@@ -1,0 +1,9 @@
+contract: 1
+kind: provider
+name: openai
+title: OpenAI
+
+values:
+  - name: OPENAI_API_KEY
+    help: Pays for the answers. Create it at https://platform.openai.com/api-keys.
+    secret: true

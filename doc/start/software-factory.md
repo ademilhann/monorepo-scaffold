@@ -52,10 +52,10 @@ Would you rather see it all at once? [The whole picture](../story/whole-picture.
 
 ## Find your part
 
-[Owner](../roles/owner.md), [developer](../roles/developer.md), [approver](../roles/approver.md),
-[colleague](../roles/colleague.md) and [coding agent](../roles/coding-agent.md) each have a page of their own. In a small team
+[Owner](../roles/owner.md), [developer](../roles/developer.md), [approver](../roles/approver.md)<!-- only: stack.requests -->, [colleague](../roles/colleague.md)<!-- /only --> and
+[coding agent](../roles/coding-agent.md) each have a page of their own. In a small team
 one person is the first three.
 
 ---
 
-[All documents](../README.md) · [Next: Getting started](getting-started.md)
+[All documents](../README.md) · [Next: Tutorial: a bakery goes online](tutorial.md)

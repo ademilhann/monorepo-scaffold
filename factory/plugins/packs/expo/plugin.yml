@@ -1,0 +1,13 @@
+contract: 1
+kind: pack
+name: expo
+title: Expo
+help: "native screens, navigation, data and upgrades, by the makers of Expo"
+fits: [expo]
+
+source:
+  address: "https://github.com/expo/skills"
+  ref: HEAD
+  commit: "759923e0f388dbdab41d014a47fbf87a74bf6621"
+  folder: plugins/expo/skills
+  only: [expo-native-ui, expo-router, expo-ui, expo-animation, expo-data-fetching, expo-upgrade]

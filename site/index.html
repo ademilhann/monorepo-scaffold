@@ -89,7 +89,7 @@
           <h2>Answer a few questions. The rest sets itself up.</h2>
           <p>The wizard explains every question and creates the projects, the workflows and the agent files. Then it lists what is still missing in red, and does it with you: GitHub, tokens, the release bot, the first deploy.</p>
           <p>Stop whenever you like. It goes on where you were.</p>
-          <p>In a hurry? <code>make init-apply</code> shows its plan, asks once and <a href="doc/start/getting-started.html#all-of-github-at-once">sets up GitHub in one go</a>.</p>
+          <p>In a hurry? <code>make apply</code> shows its plan, asks once and <a href="doc/start/getting-started.html#everything-at-once">sets up GitHub or GitLab in one go</a>.</p>
         </div>
         <video controls muted loop playsinline preload="metadata" poster="images/demo.png" width="1120" height="740">
           <source src="media/demo.mp4" type="video/mp4" />
@@ -107,16 +107,36 @@
         <dl class="parts">
           <div><dt>APIs</dt><dd>Kotlin, Go, Node.js or Python</dd></div>
           <div><dt>Apps</dt><dd>Any number of React apps and an Expo mobile app on one shared kernel</dd></div>
-          <div><dt>AI</dt><dd>An assistant for your customers, and a portal where colleagues ask for changes and agents build them</dd></div>
-          <div><dt>Agents</dt><dd>Claude Code, Codex and Cursor, in any combination</dd></div>
+          <div><dt>AI</dt><dd>An assistant for your customers, and a portal where colleagues ask for changes and agents build them. With Claude, OpenAI, Gemini or your own Ollama server, on Postgres, MySQL or SQLite</dd></div>
+          <div><dt>Agents</dt><dd>Claude Code, Codex, Cursor and Gemini CLI, side by side. Each agent can have its own tool and model, also one from your own Ollama server</dd></div>
+          <div><dt>Services</dt><dd>Jira, Linear, Sentry, Notion and Slack, or your own. You say which agent may read there and which may write</dd></div>
+          <div><dt>Skills</dt><dd>The packs that fit what you build, like React, Expo or Go, for every agent. Add your own from a Git address or a folder. One cleans up unneeded code and useless tests, and asks before it removes anything</dd></div>
+          <div><dt>Lives on</dt><dd>GitHub, gitlab.com or your own GitLab server</dd></div>
           <div><dt>Runs on</dt><dd>Kubernetes, Railway and Coolify, several at once, and the app stores through Expo</dd></div>
         </dl>
       </section>
 
       <section class="rules">
         <div>
+          <h2>One agent writes. Another one looks for holes.</h2>
+          <p>Choose the tool and the model of every agent, and turn off the ones you do not want. An agent with a tool of its own works in a session of its own, so it judges the change and not the conversation. The verifier starts the program and looks at it, and a serious finding has to survive an agent that tries to prove it wrong.</p>
+          <p>Easy work goes to a cheaper model. Every run in CI is written down with its cost, and the month has a limit. When something breaks, an agent proposes the test or the rule that was missing. <a href="doc/guide/coding-agents.html">How agents are set up</a></p>
+        </div>
+        <pre tabindex="0" aria-label="The agents in factory.yml"><code><b>agents:</b>
+  tools: [claude, codex]
+  <b>models:</b>
+    claude: claude-opus-5-6
+  <b>roles:</b>
+    planner: { enabled: true }
+    security: { enabled: true, tool: codex }
+  monthly_usd: 100</code></pre>
+      </section>
+
+      <section class="rules">
+        <div>
           <h2>One file holds every rule.</h2>
           <p>Who may approve, what counts as risky, how often an agent may try, where things run. Change a line in <code>factory.yml</code>, and the workflows, the agent files and the make targets follow.</p>
+          <p>Every part is a <a href="doc/reference/plugin-contract.html">plugin</a>: where it runs, who builds it, what checks it.</p>
           <p><a href="doc/start/software-factory.html">Follow one request through the factory</a></p>
         </div>
         <pre tabindex="0" aria-label="Part of factory.yml"><code><b>repository:</b>
@@ -125,8 +145,7 @@
 <b>ci:</b>
   <b>pull_requests:</b>
     full_tests_on: high
-    red_proof: true
-    test_guard: true
+  <b>steps:</b> [commit_lint, test_guard, red_proof]
   <b>mobile:</b>
     rollout_percent: 10
   <b>repair:</b>
@@ -142,8 +161,9 @@ make init
 make dev</code></pre>
           <button class="copy" type="button">Copy</button>
         </div>
+        <p>Rather click than type? <code>make panel</code> does everything in your browser. Not a developer? <a href="doc/start/tutorial.html">The tutorial</a> goes through it click by click.</p>
         <p>Later, <code>make factory-update</code> brings in a newer scaffold and keeps your own changes. <a href="doc/guide/update.html">How an update works</a></p>
-        <p>You need git, make, jq and Node.js 22.18 or newer, on macOS, Linux or WSL. <a href="doc/start/getting-started.html">Getting started</a> has every step.</p>
+        <p>You need git, make, jq and Node.js 22.18 or newer, on macOS, Windows or Linux. <a href="doc/start/getting-started.html">Getting started</a> has the line for your computer, and <code>make init</code> offers to install what is missing.</p>
       </section>
     </main>
 

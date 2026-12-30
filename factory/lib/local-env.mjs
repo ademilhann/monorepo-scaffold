@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { deploySecretsOfMachine, secretsOnlyGithubHas } from "./secrets.mjs";
+import { hostOf } from "./plugins.mjs";
+import { deploySecretsOfMachine, hostEnvFile, secretsOnlyHostHas } from "./secrets.mjs";
 
 const OWNER_ONLY = 0o600;
 const FIRST_PORT = 9080;
@@ -59,17 +60,17 @@ const emptyValues = (secrets) => secrets.flatMap((secret) => [`# ${secret.purpos
 const deployEnv = (config) =>
   [
     "# Values make deploy, make undo and make k8s-bootstrap need. Never commit this file.",
-    "# GitHub does not give a secret back, so the release by hand reads its own copy from here.",
+    `# ${hostOf(config).called} does not give a secret back, so the release by hand reads its own copy from here.`,
     "",
     ...emptyValues(deploySecretsOfMachine(config)),
     "",
   ].join("\n");
 
-const githubEnv = (config) =>
+const hostEnv = (config) =>
   [
-    "# Tokens only GitHub needs. make init-apply sends them there; empty them afterwards. Never commit this file.",
+    `# ${hostOf(config).tokens_note} Never commit this file.`,
     "",
-    ...emptyValues(secretsOnlyGithubHas(config)),
+    ...emptyValues(secretsOnlyHostHas(config)),
     "",
   ].join("\n");
 
@@ -79,7 +80,7 @@ export const writeEnvFiles = (root, config) => {
   const files = {
     "local.env": { make: (values) => localEnv(config, values), grows: true },
     "deploy.env": { make: () => deployEnv(config), grows: false },
-    "github.env": { make: () => githubEnv(config), grows: true },
+    [hostEnvFile(config.repository.host)]: { make: () => hostEnv(config), grows: true },
   };
   return Object.entries(files).map(([name, { make, grows }]) => {
     const file = path.join(folder, name);

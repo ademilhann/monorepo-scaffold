@@ -8,9 +8,10 @@ live product.
 | You want to | Go to |
 |-------------|-------|
 | understand the idea | [What a software factory is](start/software-factory.md), then [the story](story/request.md) |
+| do it once, click by click, without being a developer | [Tutorial: a bakery goes online](start/tutorial.md) |
 | have it running today | [Getting started](start/getting-started.md) |
 | make a change | [Your first change](start/first-change.md) |
-| know what is expected of you | [Owner](roles/owner.md), [Developer](roles/developer.md), [Approver](roles/approver.md), [Colleague](roles/colleague.md) |
+| know what is expected of you | [Owner](roles/owner.md), [Developer](roles/developer.md), [Approver](roles/approver.md)<!-- only: stack.requests -->, [Colleague](roles/colleague.md)<!-- /only --> |
 | put it online | [Deploy](guide/deploy.md) |
 | fix something | [When something goes wrong](guide/troubleshooting.md) |
 | change a rule | [factory.yml](reference/factory-yml.md) |
@@ -18,6 +19,7 @@ live product.
 ## Start
 
 - [What a software factory is](start/software-factory.md): one sentence on its way from an idea to a live product
+- [Tutorial: a bakery goes online](start/tutorial.md): click by click, with every word explained
 - [Getting started](start/getting-started.md): from nothing to a running product
 - [Your first change](start/first-change.md): try the whole way once
 
@@ -35,19 +37,20 @@ live product.
 - [Owner](roles/owner.md): sets it up and writes the rules
 - [Developer](roles/developer.md): says what to build
 - [Approver](roles/approver.md): decides whether it goes out
-- [Colleague](roles/colleague.md): asks in the portal
+- [Colleague](roles/colleague.md): asks in the portal <!-- line: stack.requests -->
 - [Coding agent](roles/coding-agent.md): builds within limits
 
 ## Guides
 
 - [Local development](guide/local-development.md): start it, and the values of your machine
 - [Projects](guide/projects.md): add, remove, rename, bring your own stack
-- [Coding agents](guide/coding-agents.md): Claude Code, Codex, Cursor and the agent team
-- [AI assistant](guide/ai-assistant.md): an example, a support helper for the customers of a shop
-- [Business requests](guide/business-requests.md): colleagues ask in a chat, agents open the pull request
-- [GitHub](guide/github.md): secrets, the release bot, branch rules
-- [Deploy](guide/deploy.md): Kubernetes, Railway, Coolify, several at once
-- [Mobile](guide/mobile.md): updates over the air, and the stores
+- [Coding agents](guide/coding-agents.md): models, costs, skill packs and the agent team
+- [AI assistant](guide/ai-assistant.md): an example, a support helper for the customers of a shop <!-- line: stack.ai -->
+- [Business requests](guide/business-requests.md): colleagues ask in a chat, agents open the pull request <!-- line: stack.requests -->
+- [GitHub](guide/github.md): secrets, the release bot, branch rules <!-- line: host.github -->
+- [GitLab](guide/gitlab.md): gitlab.com or your own server, and what differs <!-- line: host.gitlab -->
+- [Deploy](guide/deploy.md): where it runs, and what each place needs
+- [Mobile](guide/mobile.md): updates over the air, and the stores <!-- line: stack.expo -->
 - [Release](guide/release.md): units, versions, and how to do it by hand
 - [When something goes wrong](guide/troubleshooting.md): what you see, and where to look
 - [Update from the scaffold](guide/update.md): take over newer factory files
@@ -55,8 +58,10 @@ live product.
 ## Reference
 
 - [factory.yml](reference/factory-yml.md): every rule and setting
+- [Defaults and alternatives](reference/choices.md): what you get when you press Enter, and what else there is <!-- line: scaffold -->
 - [Make contract](reference/make-contract.md): the targets a project offers
-- [Workflows](reference/workflows.md): what starts when
+- [Plugin contract](reference/plugin-contract.md): how a target, an agent, a step or a skill pack plugs in
+- [Workflows](reference/workflows.md): what starts when <!-- line: host.github -->
 - [Secrets](reference/secrets.md): which ones, and when
 
 ## Decisions
@@ -66,3 +71,5 @@ live product.
 - [0001: one file holds every rule](adr/0001-one-file-holds-every-rule.md): against rules that disagree
 - [0002: a person releases, a machine does the rest](adr/0002-a-person-releases.md): the last independent look
 - [0003: templates are running projects](adr/0003-templates-are-running-projects.md): so they cannot rot
+- [0004: a technology is a plugin with a contract](adr/0004-a-technology-is-a-plugin.md): one folder instead of 14 files
+- [0005: on every host the gate runs from the default branch](adr/0005-the-gate-runs-from-the-default-branch.md)

@@ -11,12 +11,12 @@ import (
 	"slices"
 	"strings"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 const (
-	committer     = "ms-requests"
-	committerMail = "ms-requests@users.noreply.github.com"
+	committer     = "sf-requests"
+	committerMail = "sf-requests@users.noreply.github.com"
 	maxListed     = 10
 )
 
@@ -46,12 +46,20 @@ func (c Checkout) Check(ctx context.Context, token string, patch []byte) error {
 }
 
 func (c Checkout) open(ctx context.Context, token string) (*workspace, error) {
-	folder, err := os.MkdirTemp("", "ms-requests-git-")
+	return c.clone(ctx, token, "--filter=blob:none")
+}
+
+func (c Checkout) copy(ctx context.Context, token string) (*workspace, error) {
+	return c.clone(ctx, token)
+}
+
+func (c Checkout) clone(ctx context.Context, token string, options ...string) (*workspace, error) {
+	folder, err := os.MkdirTemp("", "sf-requests-git-")
 	if err != nil {
 		return nil, err
 	}
 	w := &workspace{Checkout: c, folder: folder, token: token}
-	if _, err := w.git(ctx, nil, "clone", "--quiet", "--bare", "--depth=1", "--filter=blob:none", "--single-branch", "--branch", c.Branch, c.Remote, "."); err != nil {
+	if _, err := w.git(ctx, nil, append(append([]string{"clone", "--quiet", "--bare", "--depth=1"}, options...), "--single-branch", "--branch", c.Branch, c.Remote, ".")...); err != nil {
 		w.close()
 		return nil, err
 	}

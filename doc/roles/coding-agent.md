@@ -3,7 +3,7 @@
 # Coding agent
 
 **You decide how it is built. You never decide whether it goes out.** This page is for people who want to know what an agent may do here,
-and it is as true for Claude Code as for Codex and Cursor.
+and it is true for every tool you use.
 
 ```mermaid
 flowchart LR

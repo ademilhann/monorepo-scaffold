@@ -65,6 +65,7 @@ main() {
   fi
   local root product file kind="$1"
   root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  . "${root}/scripts/lib/windows.sh"
   product="$(node "${root}/factory/bin/config.mjs" | jq -r .product.name)"
   file="${ENV_FOLDER:-${root}/.${product}}/${kind}.env"
   shift

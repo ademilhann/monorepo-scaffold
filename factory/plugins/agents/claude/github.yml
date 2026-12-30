@@ -1,0 +1,47 @@
+    - name: Choose what Claude may do
+      id: rights
+      if: steps.agent.outputs.way == 'claude'
+      shell: bash
+      env:
+        ACCESS: ${{ inputs.access }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        MODEL: ${{ steps.agent.outputs.model }}
+        MAX_USD: ${{ steps.agent.outputs.max_usd }}
+      run: |
+        . scripts/lib/config.sh
+        . scripts/agent/run.sh
+        claude_rights "$ACCESS"
+        {
+          echo "allowed=${CLAUDE_ALLOWED}"
+          echo "denied=${CLAUDE_DENIED}"
+          echo "folder=${OUTPUT_DIR:+--add-dir ${OUTPUT_DIR}}"
+          echo "model=${MODEL:+--model ${MODEL}}"
+          echo "limit=${MAX_USD:+--max-budget-usd ${MAX_USD}}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Run Claude Code
+      id: claude
+      if: steps.agent.outputs.way == 'claude'
+      uses: anthropics/claude-code-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
+      with:
+        github_token: ${{ inputs.github-token }}
+        claude_code_oauth_token: ${{ inputs.agent-secret }}
+        allowed_bots: "%%allowed_bots%%"
+        claude_args: >-
+          --strict-mcp-config
+          ${{ steps.rights.outputs.model }}
+          ${{ steps.rights.outputs.limit }}
+          --max-turns ${{ inputs.max-turns }}
+          ${{ steps.rights.outputs.folder }}
+          --allowedTools "${{ steps.rights.outputs.allowed }}"
+          --disallowedTools "${{ steps.rights.outputs.denied }}"
+        prompt: ${{ inputs.prompt }}
+
+    - name: Write down what Claude used
+      if: always() && steps.agent.outputs.way == 'claude'
+      shell: bash
+      env:
+        AGENT_JOB: ${{ inputs.job }}
+        OUTCOME: ${{ steps.claude.outcome }}
+        LOG: ${{ steps.claude.outputs.execution_file }}
+      run: bash scripts/agent/job.sh finish "$OUTCOME" "$LOG"

@@ -6,11 +6,11 @@ import { load } from "../vendor/js-yaml.mjs";
 const factoryFile = `version: 1
 
 product:
-  name: ms
+  name: sf
   title: SF Scaffold
   description: A monorepo
   # Root of every Kotlin package.
-  package: com.ms
+  package: com.sf
 
 targets: {}
 
@@ -28,7 +28,7 @@ ci:
 test("a value is replaced in place and every comment stays", () => {
   const text = withValues(factoryFile, "product", { name: "shop", title: "Shop: the app", description: "" });
   assert.equal(load(text).product.title, "Shop: the app");
-  assert.equal(load(text).product.package, "com.ms");
+  assert.equal(load(text).product.package, "com.sf");
   assert.equal(text.split("\n").length, factoryFile.split("\n").length);
   assert.match(text, /# Root of every Kotlin package/);
 });
@@ -70,4 +70,13 @@ test("a unit gets its service without touching its neighbours", () => {
   assert.deepEqual(ui.apps, [{ key: "web", target: "rail", service_id: "s2" }, { key: "admin" }]);
   assert.match(text, /^# CI\/CD rules$/m);
   assert.throws(() => withUnitValues(text, { project: "other", app: "" }, { url: "x" }), /yourself/);
+});
+
+test("a project in one line gets its values too", () => {
+  const text = factoryFile.replace("projects: []", "projects:\n  - { name: shop-api, stack: go }\n  - { name: shop-ui, stack: react, apps: [{ key: web }] }");
+  const withApi = withUnitValues(text, { project: "shop-api", app: "" }, { target: "rail" });
+  assert.deepEqual(load(withUnitValues(withApi, { project: "shop-ui", app: "web" }, { target: "rail" })).projects, [
+    { name: "shop-api", stack: "go", target: "rail" },
+    { name: "shop-ui", stack: "react", apps: [{ key: "web", target: "rail" }] },
+  ]);
 });

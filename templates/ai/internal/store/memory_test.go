@@ -3,7 +3,7 @@ package store
 import (
 	"testing"
 
-	"ms-ai/internal/request"
+	"sf-ai/internal/request"
 )
 
 func TestConversationsAreKeptApart(t *testing.T) {

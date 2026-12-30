@@ -1,0 +1,13 @@
+contract: 1
+kind: connector
+name: jira
+title: Jira and Confluence
+help: "issues and pages of Atlassian Cloud"
+usual: [session, analyst, planner]
+
+# The server shows a few tools and runs the rest through executeRead, executeWrite and executeDestructive.
+url: "https://mcp.atlassian.com/v2/mcp"
+read:
+  tools: [discover, executeRead, getAccessibleAtlassianResources, search, getJiraIssue, searchJiraIssuesUsingJql, listJiraProjects, getConfluenceContent, searchConfluence]
+write:
+  tools: [executeWrite, createJiraIssue, editJiraIssue, transitionJiraIssue, addOrEditJiraIssueComment, createConfluenceContent, updateConfluenceContent]

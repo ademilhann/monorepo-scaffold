@@ -24,6 +24,8 @@ rest of the product can still be released.
 **The way out is an ordinary pull request.** Merge the revert that is waiting, or bring a fix that says `Closes #` and the number of the
 lock. Ben adds the setting, the fix goes through the same five steps, and the faster list is live before the weekend.
 
+**The factory learns from it.** After the revert is merged, an agent asks which test or rule would have caught this, and proposes it in a pull request of its own.
+
 > [!WARNING]
 > A rollback puts the previous version back. It does not undo a database migration. That is why a migration has to work with
 > the version before it, too.

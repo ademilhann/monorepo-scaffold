@@ -23,6 +23,14 @@ repair_mode() {
   fi
 }
 
+repair_level() {
+  if [ "$(repair_attempts "$1" "$2")" -gt 0 ]; then
+    echo "hard"
+  else
+    echo "normal"
+  fi
+}
+
 touches_protected_path() {
   local path
   while IFS= read -r -d '' path; do
@@ -51,9 +59,10 @@ main() {
   shift || true
   case "$command" in
     mode) repair_mode "${1:?base ref required}" "${2:-HEAD}" ;;
+    level) repair_level "${1:?base ref required}" "${2:-HEAD}" ;;
     push-refusal) push_refusal "${1:?failed sha required}" "${2:?repair tip required}" ;;
     *)
-      echo "usage: repair-guard.sh mode <base-ref> [<tip>] | push-refusal <failed-sha> <tip>" >&2
+      echo "usage: repair-guard.sh mode|level <base-ref> [<tip>] | push-refusal <failed-sha> <tip>" >&2
       return 2 ;;
   esac
 }

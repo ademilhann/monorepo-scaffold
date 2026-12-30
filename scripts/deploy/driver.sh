@@ -2,9 +2,10 @@
 
 DRIVER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${DRIVER_DIR}/../lib/config.sh"
-. "${DRIVER_DIR}/providers/kubernetes.sh"
-. "${DRIVER_DIR}/providers/railway.sh"
-. "${DRIVER_DIR}/providers/coolify.sh"
+for driver in "${DRIVER_DIR}/../../factory/plugins/targets"/*/driver.sh; do
+  # shellcheck source=/dev/null
+  [ ! -f "$driver" ] || . "$driver"
+done
 
 NOT_DEPLOYED="none"
 ROLLOUT_TIMEOUT="$(factory '.ci.deploy.rollout_timeout_seconds // 300')"
@@ -15,10 +16,7 @@ provider_of() {
 }
 
 is_served() {
-  case "$(provider_of "$1")" in
-    kubernetes | railway | coolify) return 0 ;;
-  esac
-  return 1
+  [[ "$(unit "$1" .served)" == "true" ]]
 }
 
 target_setting() {

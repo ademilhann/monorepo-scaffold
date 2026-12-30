@@ -39,4 +39,4 @@ audit: ## Look for known vulnerabilities in the dependencies
 before-commit: typecheck test ## Run everything a commit has to pass
 
 docker-build: ## Build the image
-	docker build -t ms-api:dev .
+	docker build -t sf-api:dev .

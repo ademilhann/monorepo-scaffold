@@ -3,7 +3,7 @@
 # GitHub
 
 `make init-doctor` does all of this under *GitHub* and *Finish*, and each step can run again at any time. It needs the [GitHub CLI](https://cli.github.com), signed in.
-`make init-apply` does everything in it that needs no person at once, after one question.
+`make apply` does everything in it that needs no person at once, after one question.
 
 ## Secrets
 It lists the ones your `factory.yml` needs, opens the page that makes each one, tries it out where that is possible, and sends it to GitHub over
@@ -44,9 +44,11 @@ private ones on a paid plan. Release branches stay open to the token.
 Jobs that deploy use the `production` environment. Add required reviewers there for a second gate.
 
 ## Costs
+What the agents cost is under [What it costs](coding-agents.md#what-it-costs).
+
 Checks run only for the projects a pull request touches, and small jobs use the small runner in `ci.runners`. Change the
 runners there, for example to your own.
 
 ---
 
-[Previous: Business requests](business-requests.md) · [All documents](../README.md) · [Next: Deploy](deploy.md)
+[Previous: Business requests](business-requests.md) · [All documents](../README.md) · [Next: GitLab](gitlab.md)

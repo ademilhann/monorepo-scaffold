@@ -1,0 +1,12 @@
+contract: 1
+kind: connector
+name: notion
+title: Notion
+help: "pages and databases"
+usual: [session, analyst, planner]
+
+url: "https://mcp.notion.com/mcp"
+read:
+  tools: [notion-search, notion-fetch, notion-get-comments, notion-query-data-sources, notion-get-users, notion-get-teams, notion-get-async-task]
+write:
+  tools: [notion-create-pages, notion-update-page, notion-create-comment]

@@ -5,5 +5,5 @@
     "types": []
   },
   "include": ["src/common"],
-  "exclude": ["src/common/ui/react", "src/common/*/web"]
+  "exclude": ["src/common/ui/react", "src/common/**/web"]
 }

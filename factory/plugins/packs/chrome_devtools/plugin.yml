@@ -1,0 +1,19 @@
+contract: 1
+kind: pack
+name: chrome_devtools
+title: Chrome DevTools
+help: "looks at a page in a real Chrome: console, network, speed, accessibility"
+fits: [react, ai, requests]
+
+source:
+  address: "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+  ref: chrome-devtools-mcp-v1.17.0
+  commit: "926947a31681253ff8630990582988e2a820ab73"
+  folder: skills
+
+# Keep the version the same as ref above. The browser starts with an empty profile, and nothing is reported to Google.
+servers:
+  chrome-devtools:
+    command: npx
+    args: ["-y", chrome-devtools-mcp@1.17.0, --isolated, --no-usage-statistics, --no-performance-crux]
+    env: { CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS: "true" }

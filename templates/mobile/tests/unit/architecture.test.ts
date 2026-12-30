@@ -8,12 +8,14 @@ const IMPORT = /(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g;
 const ALLOWED: Record<string, string[]> = {
   domain: ["domain", "shared"],
   infra: ["infra", "domain", "shared"],
-  "ui/kit": ["ui/kit", "shared"],
-  "ui/features": ["ui/features", "ui/kit", "domain", "shared"],
-  di: ["di", "domain", "infra", "ui/kit", "ui/features", "shared"],
-  app: ["app", "di", "domain", "ui/kit", "ui/features", "shared"],
+  "ui/base": ["ui/base", "domain", "shared"],
+  "ui/features": ["ui/features", "ui/base", "domain", "shared"],
+  di: ["di", "domain", "infra", "ui/base", "ui/features", "shared"],
+  app: ["app", "di", "infra", "ui/base", "ui/features", "shared"],
 };
 const WITHOUT_PACKAGES = ["domain"];
+const REACT = /^react(\/|$)/;
+const PAST_THE_VIEW_MODEL = /^@shared\/(infra|domain\/usecase)\//;
 const WEB_ONLY = /^@shared\/(ui\/react\/|.*\/web\/)|^react-dom(\/|$)/;
 
 const files = globSync("{app,src}/**/*.{ts,tsx}", { cwd: PROJECT }).map((file) => file.split(path.sep).join("/"));
@@ -21,7 +23,8 @@ const files = globSync("{app,src}/**/*.{ts,tsx}", { cwd: PROJECT }).map((file) =
 const ringOf = (file: string): string => {
   const [first, second, third] = file.split("/");
   if (first === "app") return first;
-  return second === "ui" ? `ui/${third}` : second;
+  if (second !== "ui") return second;
+  return third === "features" ? "ui/features" : "ui/base";
 };
 
 const sourceOf = (name: string): string | undefined => {
@@ -48,6 +51,21 @@ test("dependencies point inward and nothing made for the browser is used", () =>
   );
   expect(files.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
+});
+
+test("an adapter renders nothing", () => {
+  const rendering = files.filter((file) => ringOf(file) === "infra" && namesIn(file).some((name) => REACT.test(name)));
+  expect(rendering).toEqual([]);
+});
+
+test("a view file never reaches past its view model", () => {
+  const reaching = files.filter((file) => file.endsWith(".tsx") && namesIn(file).some((name) => PAST_THE_VIEW_MODEL.test(name)));
+  expect(reaching).toEqual([]);
+});
+
+test("a screen lives in its feature", () => {
+  const misplaced = files.filter((file) => file.endsWith("Screen.tsx") && ringOf(file) !== "ui/features");
+  expect(misplaced).toEqual([]);
 });
 
 test("every import names its folder, none is relative", () => {

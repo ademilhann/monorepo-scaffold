@@ -1,0 +1,21 @@
+contract: 1
+kind: host
+name: gitlab
+called: GitLab
+group: group, subgroups included
+registry: gitlab
+files_in: .gitlab
+critical: [".gitlab-ci.yml", ".gitlab/release.yml"]
+agent_work: "It runs in GitLab CI: sums up merge requests and takes the steps you switch on."
+tokens_note: Tokens only GitLab needs. make apply sends them there. GITLAB_TOKEN stays here, because make plan and make apply read GitLab with it; empty the others.
+title: GitLab (gitlab.com or your own server, Free is enough)
+
+settings:
+  address: { default: "https://gitlab.com" }
+
+secrets:
+  - name: GITLAB_TOKEN
+    title: Access token
+    purpose: token with the scopes api and write_repository that merges, pushes release branches and writes comments
+    page: "{address}/-/user_settings/personal_access_tokens?name={name}+factory&scopes=api,write_repository"
+    how: The page is filled in already. Create the token and copy it. Its owner has to be a maintainer of the project. A token ends after a year at the latest; run this step again then.

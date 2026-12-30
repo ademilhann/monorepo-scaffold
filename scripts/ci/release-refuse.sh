@@ -2,20 +2,24 @@
 
 set -uo pipefail
 
-. "$(dirname "${BASH_SOURCE[0]}")/../lib/config.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}/../lib/config.sh"
+. "${SCRIPT_DIR}/../host/host.sh"
 
-REFUSED_LABEL="$(factory .ci.labels.release_refused)"
-
+REASON="$(mktemp)"
+trap 'rm -f "$REASON"' EXIT
 {
   echo "<!-- release-on-approval -->"
   cat
-} | gh pr comment "$PR_NUMBER" --body-file -
+} > "$REASON"
+cat "$REASON"
+host comment "$PR_NUMBER" "$REASON"
 
 if [[ "${MODE:-}" == "merged" ]]; then
-  gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels" -f "labels[]=${REFUSED_LABEL}" > /dev/null
+  host label "$PR_NUMBER" "$(factory .ci.labels.release_refused)"
 fi
 
-if [[ -n "${GITHUB_ENV:-}" ]]; then
-  echo "REFUSED=true" >> "$GITHUB_ENV"
+if [[ -n "${FACTORY_ENV:-${GITHUB_ENV:-}}" ]]; then
+  echo "REFUSED=true" >> "${FACTORY_ENV:-$GITHUB_ENV}"
 fi
 exit 1

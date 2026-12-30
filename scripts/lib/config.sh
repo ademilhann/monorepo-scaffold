@@ -2,10 +2,12 @@
 
 FACTORY_ROOT="${FACTORY_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
+. "${FACTORY_ROOT}/scripts/lib/windows.sh"
+
 load_factory() {
   [[ -n "${FACTORY_JSON:-}" ]] && return 0
   FACTORY_JSON="$(node "${FACTORY_ROOT}/factory/bin/config.mjs")" || return 1
-  export FACTORY_JSON
+  is_windows || export FACTORY_JSON
 }
 
 load_factory || {

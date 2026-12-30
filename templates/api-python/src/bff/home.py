@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from cs.setting import Settings
-from modules.greeting.domain.greeting import GreetingService
+from modules.greeting.domain.service.greeting_query_service import GreetingQueryService
 
 
 @dataclass(frozen=True)
@@ -13,7 +13,7 @@ class HomeResponse:
 
 @dataclass(frozen=True)
 class HomeController:
-    greetings: GreetingService
+    greetings: GreetingQueryService
     settings: Settings
 
     def home(self, _query: Mapping[str, str]) -> HomeResponse:

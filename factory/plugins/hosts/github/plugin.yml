@@ -1,0 +1,30 @@
+contract: 1
+kind: host
+name: github
+title: GitHub
+called: GitHub
+group: organization
+registry: ghcr
+files_in: .github
+critical: [".github/workflows/*", ".github/actions/*"]
+agent_work: "It runs in GitHub Actions: takes issues labelled agent-ready, repairs red checks and sums up pull requests."
+tokens_note: Tokens only GitHub needs. make apply sends them there; empty them afterwards.
+
+settings:
+  address: { default: "https://github.com", values: ["https://github.com"] }
+
+secrets:
+  - name: REPO_PAT
+    title: Release token
+    purpose: "fine-grained token that pushes release branches (contents, pull requests, issues, workflows, actions: write)"
+    page: "https://github.com/settings/personal-access-tokens/new?name={token_name}&description=Pushes+release+branches+and+merges+approved+pull+requests&target_name={owner}&expires_in=365&contents=write&pull_requests=write&issues=write&workflows=write&actions=write"
+    how: The page is filled in already. Choose Only select repositories, pick this repository, press Generate token and copy it. It ends after a year; run this step again then.
+  - name: RELEASE_BOT_APP_ID
+    purpose: id of the GitHub App that opens agent pull requests
+    optional: true
+    made_here: true
+  - name: RELEASE_BOT_PRIVATE_KEY
+    purpose: private key of that GitHub App
+    optional: true
+    multiline: true
+    made_here: true

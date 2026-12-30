@@ -1,0 +1,11 @@
+contract: 1
+kind: pack
+name: frontend_design
+title: Frontend design
+help: "pages that do not look like every other page"
+fits: [react, ai, requests]
+
+source:
+  address: "https://github.com/anthropics/skills"
+  ref: HEAD
+  folder: skills/frontend-design

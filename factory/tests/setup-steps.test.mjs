@@ -1,21 +1,23 @@
 import assert from "node:assert/strict";
-import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { applyPlan, planOf, realFailures } from "../lib/apply.mjs";
+import { applyPlan, planLines, planOf, realFailures } from "../lib/apply.mjs";
 import { boardLines, plainLines } from "../lib/board.mjs";
 import { expandConfig, readRaw, readStacks } from "../lib/config.mjs";
-import { fingerprintOf, signInFrom, toolsFrom } from "../lib/facts.mjs";
-import { labelsOf } from "../lib/github-setup.mjs";
+import { fingerprintOf, toolsFrom } from "../lib/facts.mjs";
+import { labelStatesOf, labelsOf } from "../lib/labels.mjs";
 import { openMemory } from "../lib/memory.mjs";
 import { factoryFileWith } from "../lib/setup.mjs";
-import { githubSecrets } from "../lib/secrets.mjs";
-import { nextOf, progressOf, stepsOf } from "../lib/steps.mjs";
+import { hostSecrets, leftoverSecrets } from "../lib/secrets.mjs";
+import { automaticOf, nextOf, progressOf, stepsOf } from "../lib/steps.mjs";
 import { lengthOf, paintWith } from "../lib/terminal.mjs";
+import { doRulesDiffer, rulesetOf } from "../plugins/hosts/github/rules.mjs";
 import { load } from "../vendor/js-yaml.mjs";
 
+const { actionsFrom, signInFrom } = await import("../plugins/hosts/github/setup.mjs");
 const source = path.resolve(import.meta.dirname, "../..");
 const root = mkdtempSync(path.join(tmpdir(), "steps-"));
 after(() => rmSync(root, { recursive: true }));
@@ -36,28 +38,28 @@ const fresh = { root, memory, raw: readRaw(root), draft: {}, confirmed: {}, isCr
 const finished = {
   root, memory, raw, config, tools, draft: {}, isCreated: true, uninstalled: [], hasLicense: true,
   git: { isRepository: true, head: "abc", pushedHead: "abc", branch: "main", hasSavedFactory: true, hasHooks: true, remote: "x" },
-  github: {
-    login: "ada", problem: "", hasWorkflowRight: true, isThere: true, isPrivate: true, hasRules: true, hasEnvironment: true,
-    secrets: new Set(githubSecrets(config).map(({ name }) => name)),
-    labels: new Set(labelsOf(config).map(({ name }) => name)),
+  host: {
+    login: "ada", problem: "", hasWorkflowRight: true, isThere: true, isPrivate: true, hasRules: true, hasEnvironment: true, actions: { isKnown: true, isOn: true },
+    secrets: new Set(hostSecrets(config).map(({ name }) => name)),
+    labels: labelStatesOf(labelsOf(config)),
   },
   bot: { id: 1, slug: "shop-bot", isInstalled: true },
   cluster: { context: "c1", isReached: true, spaces: new Set(["shop"]) },
   hosts: [{ host: "api.shop.example", isKnown: true }],
   mobile: { "shop-mobile": { isLinked: true, hasUpdates: true } },
-  confirmed: { context: "c1", "superpowers-codex": true, "superpowers-cursor": true, "mobile-api-shop-mobile": "https://api.shop.example" },
+  confirmed: { context: "c1", "codex-hooks": true, "mobile-api-shop-mobile": "https://api.shop.example" },
 };
 
 const stepOf = (facts, id) => stepsOf(facts).find((step) => step.id === id);
 
 test("a fresh repository starts with the first question and knows what waits for it", () => {
   const steps = stepsOf(fresh);
-  assert.equal(nextOf(steps).id, "product");
-  assert.deepEqual(stepOf(fresh, "projects").blockedBy.map(({ id }) => id), ["product", "places"]);
+  assert.equal(nextOf(steps).id, "way");
+  assert.deepEqual(stepOf(fresh, "projects").blockedBy.map(({ id }) => id), ["product", "agents", "places"]);
 });
 
 test("an answer given earlier is done and says what it was", () => {
-  const draft = { product: { name: "shop", title: "Corner Shop", package: "org.corner" } };
+  const draft = { way: "all", product: { name: "shop", title: "Corner Shop", package: "org.corner" } };
   const step = stepOf({ ...fresh, draft }, "product");
   assert.equal(step.state, "done");
   assert.match(step.note, /Corner Shop/);
@@ -66,13 +68,14 @@ test("an answer given earlier is done and says what it was", () => {
 
 test("every part of the setup is checked on its own", () => {
   const broken = {
-    "sign-in": { github: { ...finished.github, login: "" } },
-    "repository-there": { github: { ...finished.github, isThere: false } },
-    labels: { github: { ...finished.github, labels: new Set() } },
-    environment: { github: { ...finished.github, hasEnvironment: false } },
-    "secret-REPO_PAT": { github: { ...finished.github, secrets: new Set() } },
+    "sign-in": { host: { ...finished.host, login: "" } },
+    "repository-there": { host: { ...finished.host, isThere: false } },
+    labels: { host: { ...finished.host, labels: new Map() } },
+    environment: { host: { ...finished.host, hasEnvironment: false } },
+    actions: { host: { ...finished.host, actions: { isKnown: true, isOn: false } } },
+    "secret-REPO_PAT": { host: { ...finished.host, secrets: new Set() } },
     bot: { bot: { id: 1, slug: "shop-bot", isInstalled: false } },
-    rules: { github: { ...finished.github, hasRules: false } },
+    rules: { host: { ...finished.host, hasRules: false } },
     dependencies: { uninstalled: ["shop-ui"] },
     cluster: { cluster: { ...finished.cluster, context: "another" } },
     bootstrap: { cluster: { ...finished.cluster, spaces: new Set() } },
@@ -86,6 +89,25 @@ test("every part of the setup is checked on its own", () => {
     assert.equal(stepOf(finished, id).state, "done", id);
     assert.equal(stepOf({ ...finished, ...change }, id).state, "missing", id);
   }
+});
+
+const answering = (answers) => ({ tell: () => {}, say: () => {}, ask: async (question, { fallback } = {}) => answers[question] ?? fallback, chooseOne: async (question) => answers[question] });
+
+test("the commit step lists what changed and commits everything", async () => {
+  const place = mkdtempSync(path.join(root, "commit-"));
+  const ran = [];
+  const run = (command, args) => Boolean(ran.push([command, ...args].join(" ")));
+  await stepOf(finished, "commit").run({ facts: finished, root: place, run, prompt: answering({ "What did you change?": "Begin.", "What kind of change is it?": "chore" }) });
+  assert.deepEqual(ran, ["git add --all", "git commit --quiet --message chore: begin"]);
+});
+
+test("the license step writes the chosen license for its owner", async () => {
+  const place = mkdtempSync(path.join(root, "license-"));
+  mkdirSync(path.join(place, "factory"));
+  writeFileSync(path.join(place, "factory/LICENSE"), "MIT License\n\nCopyright (c) 2025 Somebody\n");
+  const { run } = stepOf({ ...finished, hasLicense: false }, "license");
+  await run({ facts: finished, memory, root: place, prompt: answering({ "License of your product": "mit", "Owner of the rights": "Corner Ltd" }) });
+  assert.match(readFileSync(path.join(place, "LICENSE"), "utf8"), /^MIT License\n\nCopyright \(c\) \d{4} Corner Ltd\n$/);
 });
 
 test("a unit without a service at its provider is named", () => {
@@ -103,22 +125,22 @@ test("settings count as sent only while they are the ones that were sent", () =>
 });
 
 test("rules GitHub sells do not count as work", () => {
-  const github = { ...finished.github, hasRules: false, areRulesPaid: true };
-  assert.equal(stepOf({ ...finished, github }, "rules").state, "optional");
+  const host = { ...finished.host, hasRules: false, areRulesPaid: true };
+  assert.equal(stepOf({ ...finished, host }, "rules").state, "optional");
 });
 
 const nothingOnGithub = {
-  ...finished.github, isThere: false, hasRules: false, hasEnvironment: false, secrets: new Set(), labels: new Set(),
+  ...finished.host, isThere: false, hasRules: false, hasEnvironment: false, actions: { isKnown: true, isOn: false }, secrets: new Set(), labels: new Map(),
 };
 
 const neverPushed = { ...finished.git, pushedHead: "", remote: "" };
 
-const planWith = (given, github = nothingOnGithub) => {
+const planWith = (given, host = nothingOnGithub) => {
   const place = mkdtempSync(path.join(root, "given-"));
   writeFileSync(path.join(place, "factory.yml"), readFileSync(path.join(root, "factory.yml"), "utf8"));
   const own = openMemory(place);
   for (const [file, text] of Object.entries(given)) own.writeFile(file, text);
-  const facts = { ...finished, git: neverPushed, github, memory: own };
+  const facts = { ...finished, git: neverPushed, host, memory: own };
   return { facts, ...planOf(stepsOf(facts)) };
 };
 
@@ -136,10 +158,35 @@ const recorder = ({ refuses = "" } = {}) => {
 
 test("the plan holds what needs no person, with the tokens of the files, and leaves the rest", () => {
   const { ready, left } = planWith({ "github.env": "REPO_PAT=release\n", "deploy.env": "EXPO_TOKEN=expo\n" });
-  assert.deepEqual(titles(ready), ["repository-there", "labels", "environment", "secret-REPO_PAT", "secret-EXPO_TOKEN", "push", "rules"]);
+  assert.deepEqual(titles(ready), ["repository-there", "labels", "actions", "environment", "secret-REPO_PAT", "secret-EXPO_TOKEN", "push", "rules"]);
   assert.ok(titles(left).includes("bot"));
   assert.ok(titles(left).includes("secret-RAILWAY_TOKEN"));
   assert.ok(titles(left).every((id) => !titles(ready).includes(id)));
+});
+
+test("what needs no answer starts by itself, once, and only when its turn has come", () => {
+  const host = { ...finished.host, hasEnvironment: false, labels: new Map(), actions: { isKnown: true, isOn: false } };
+  const tried = new Set();
+  const alone = [];
+  for (let step = automaticOf(stepsOf({ ...finished, host }), tried); step; step = automaticOf(stepsOf({ ...finished, host }), tried)) {
+    alone.push(step.id);
+    tried.add(step.id);
+  }
+  assert.deepEqual(alone, ["labels", "actions", "environment"]);
+  assert.equal(automaticOf(stepsOf({ ...finished, host: { ...host, isThere: false } }), new Set()), undefined);
+});
+
+test("GitHub Actions count as off when they are off, or may not use the actions the workflows need", () => {
+  assert.deepEqual(actionsFrom({ ok: true, text: "true\tall" }), { isKnown: true, isOn: true });
+  assert.deepEqual(actionsFrom({ ok: true, text: "false\tall" }), { isKnown: true, isOn: false });
+  assert.deepEqual(actionsFrom({ ok: true, text: "true\tlocal_only" }), { isKnown: true, isOn: false });
+  assert.deepEqual(actionsFrom({ ok: false, text: "" }), { isKnown: false, isOn: false });
+});
+
+test("only a chosen agent brings a step of its own", () => {
+  const only = (names) => ({ ...finished, config: { ...config, agents: { ...config.agents, tools: names } } });
+  assert.ok(stepOf(only(["claude", "codex"]), "codex-hooks"));
+  assert.equal(stepOf(only(["claude"]), "codex-hooks"), undefined);
 });
 
 test("the plan says what it does and never shows a token", () => {
@@ -152,16 +199,50 @@ test("the plan says what it does and never shows a token", () => {
 
 test("nothing is planned that waits for a step only a person can do", () => {
   assert.deepEqual(planWith({}, { ...nothingOnGithub, login: "" }).ready, []);
-  const uncommitted = { ...finished, github: nothingOnGithub, git: { ...neverPushed, hasSavedFactory: false } };
-  assert.deepEqual(titles(planOf(stepsOf(uncommitted)).ready), ["repository-there", "labels", "environment"]);
-  const elsewhere = { ...finished, github: nothingOnGithub, git: { ...neverPushed, remote: "https://github.com/someone/else.git" } };
+  const uncommitted = { ...finished, host: nothingOnGithub, git: { ...neverPushed, hasSavedFactory: false } };
+  assert.deepEqual(titles(planOf(stepsOf(uncommitted)).ready), ["repository-there", "labels", "actions", "environment"]);
+  const elsewhere = { ...finished, host: nothingOnGithub, git: { ...neverPushed, remote: "https://github.com/someone/else.git" } };
   assert.ok(!titles(planOf(stepsOf(elsewhere)).ready).includes("push"));
-  const unpushed = { ...finished, github: { ...finished.github, hasRules: false }, git: { ...finished.git, pushedHead: "older" } };
+  const unpushed = { ...finished, host: { ...finished.host, hasRules: false }, git: { ...finished.git, pushedHead: "older" } };
   assert.deepEqual(planOf(stepsOf(unpushed)).ready, []);
 });
 
 test("a finished repository has nothing left to apply", () => {
   assert.deepEqual(planOf(stepsOf(finished)).ready, []);
+});
+
+test("what was changed by hand on GitHub is changed back", () => {
+  const labels = new Map([...finished.host.labels, ["risk:high", "ffffff mine"]]);
+  const { ready } = planOf(stepsOf({ ...finished, host: { ...finished.host, labels, doRulesDiffer: true } }));
+  assert.deepEqual(ready.map(({ id, apply }) => [id, apply.kind]), [["labels", "change"], ["rules", "change"]]);
+  assert.match(ready[0].apply.what, /^labels risk:high$/);
+});
+
+test("rules differ when a check is missing, not when GitHub adds a field", () => {
+  const rules = structuredClone(rulesetOf(config));
+  assert.equal(doRulesDiffer(config, { ...rules, id: 7, source: "octo/corner-shop" }), false);
+  rules.rules.at(-1).parameters.required_status_checks.pop();
+  assert.equal(doRulesDiffer(config, rules), true);
+});
+
+test("services are planned with their token, and the push waits for the commit they need", async () => {
+  const { ready, left } = planWith({ "deploy.env": "RAILWAY_TOKEN=rail\n" });
+  assert.ok(titles(ready).includes("services-railway"));
+  assert.ok(titles(left).includes("push"));
+  assert.ok(titles(left).includes("rules"));
+});
+
+test("the push waits when generated files are about to change", () => {
+  const facts = { ...finished, git: neverPushed, host: nothingOnGithub };
+  assert.ok(!titles(planOf(stepsOf(facts), { hasFileChanges: true }).ready).includes("push"));
+});
+
+test("a secret nothing needs any more is named and left alone", () => {
+  const known = new Set([...finished.host.secrets, "CURSOR_API_KEY", "SOMETHING_OF_MINE"]);
+  const leftovers = leftoverSecrets(config, known);
+  assert.deepEqual(leftovers, ["CURSOR_API_KEY"]);
+  const lines = planLines({ files: [{ kind: "remove", file: "a.yml" }], ready: [], unsupported: [{ title: "Protect main", note: "paid" }], leftovers });
+  assert.deepEqual(lines.filter((line) => line.startsWith("  ")), ["  - a.yml", "  ! Protect main: paid", "  ? CURSOR_API_KEY"]);
 });
 
 test("the plan runs in order, and a refused step stops only what waits for it", async () => {
@@ -186,7 +267,7 @@ test("the plan runs in order, and a refused step stops only what waits for it", 
 test("rules GitHub turns out to sell do not count as a failure", () => {
   const { facts, ready } = planWith({});
   const failed = ready.filter(({ id }) => ["labels", "rules"].includes(id)).map((step) => ({ step, problem: "refused" }));
-  const after = stepsOf({ ...facts, github: { ...nothingOnGithub, areRulesPaid: true } });
+  const after = stepsOf({ ...facts, host: { ...nothingOnGithub, areRulesPaid: true } });
   assert.deepEqual(realFailures(failed, after).map(({ step }) => step.id), ["labels"]);
 });
 
@@ -196,7 +277,7 @@ test("optional steps are not part of the progress", () => {
 });
 
 test("the board marks done green and missing red, and stays inside the window", () => {
-  const steps = stepsOf({ ...finished, github: { ...finished.github, labels: new Set() } });
+  const steps = stepsOf({ ...finished, host: { ...finished.host, labels: new Map() } });
   const at = steps.findIndex(({ id }) => id === "labels");
   const lines = boardLines({ name: "Corner Shop", steps, at, height: 20 }, { paint: paintWith(true), width: 80 });
   assert.ok(lines.length <= 18, `${lines.length} lines`);
@@ -207,7 +288,7 @@ test("the board marks done green and missing red, and stays inside the window", 
 
 test("the plain list needs no colour to be read", () => {
   const text = plainLines(stepsOf(fresh)).join("\n");
-  assert.match(text, /^✗ Name and package +not answered yet$/m);
+  assert.match(text, /^✗ How to set it up +not answered yet$/m);
   assert.doesNotMatch(text, /\x1b/);
 });
 
@@ -266,7 +347,7 @@ test("a JDK that is there is done, a missing one is downloaded in the version of
   writeFileSync(path.join(bin, "brew"), "#!/bin/sh\n");
   chmodSync(path.join(bin, "brew"), 0o755);
   const earlier = process.env.PATH;
-  process.env.PATH = `${bin}:${earlier}`;
+  process.env.PATH = [bin, earlier].join(path.delimiter);
   const started = [];
   const step = stepOf(withJava("fail\tjava\tJDK 91 is not installed\tinstall it"), "tool-java");
   await step.run({ prompt: { tell: () => {}, confirm: async () => true }, run: (command, args) => started.push([command, ...args].join(" ")) });

@@ -176,7 +176,7 @@ unreleased_units() {
 }
 
 pull_request_of() {
-  sed -nE 's/^Merge pull request #([0-9]+) .*/\1/p; s/.*\(#([0-9]+)\)$/\1/p' <<< "$1" | head -1
+  sed -nE 's/^Merge pull request #([0-9]+) .*/\1/p; s/.*\([#!]([0-9]+)\)$/\1/p' <<< "$1" | head -1
 }
 
 riding_pull_requests() {

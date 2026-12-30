@@ -20,7 +20,7 @@ flowchart LR
 
 `make init` asks for names, places and projects, and creates everything from the answers. `make init-doctor` then looks at your
 machine, at GitHub and at your cluster, and lists what is still missing in red. Choose a line and it does that step with you. You
-can stop at any point; it goes on where you were. To set up everything on GitHub that needs no decision at once, run `make init-apply`. [Getting started](../start/getting-started.md) walks through it.
+can stop at any point; it goes on where you were. To set up everything on GitHub that needs no decision at once, run `make apply`. [Getting started](../start/getting-started.md) walks through it.
 
 ## Later
 
@@ -29,6 +29,8 @@ send both through a pull request like any other change. The files that people ed
 
 - who may approve: `repository.approvers`
 - what counts as risky: `ci.risk`
+- who is on the team of agents, with which model: `agents.roles`, `agents.jobs`
+- what the agents may cost in a month: `agents.monthly_usd`
 - one more project: `make add-project` asks and writes it for you
 
 A newer scaffold comes in with `make factory-update`, on a branch and without losing your changes: [Update from the scaffold](../guide/update.md).

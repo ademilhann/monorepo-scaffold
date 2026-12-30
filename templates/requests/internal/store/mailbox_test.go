@@ -3,7 +3,7 @@ package store
 import (
 	"testing"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 func TestTheMailboxKeepsDevicesChoicesAndWhatWasSaid(t *testing.T) {

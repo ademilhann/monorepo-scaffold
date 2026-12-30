@@ -19,6 +19,8 @@ Then it runs `make factory-sync`. It commits and pushes nothing.
 **What it covers.** `factory/`, `scripts/`, `make/`, `Makefile`, `.githooks/`, `templates/`, `doc/`, `AGENTS.md` and the rules in `factory.yml`. Never
 your projects under `code/`: a newer template reaches only projects you add later. A file you deleted stays deleted.
 
+**What you did not choose** stays out. Your repository holds only the parts you use; the others are packed in `factory/shelf.json.gz`, and the update renews them there. Choose one later, in the panel or with `make init-doctor`, and its files come out of it. The tests of the factory are packed too: `make factory-test` runs them in a copy.
+
 **When both changed the same lines**, the file is listed as a conflict and git refuses to commit until you solved it. Solve it, `git add` it, then run `make factory-sync`.
 
 `factory/scaffold.json` remembers the commit you are on. Before the first update the command finds the closest one itself. `REF=<branch or tag>` takes

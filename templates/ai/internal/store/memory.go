@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"ms-ai/internal/request"
+	"sf-ai/internal/request"
 )
 
 type Memory struct {

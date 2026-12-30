@@ -18,6 +18,7 @@ include make/setup.mk
 include make/factory.mk
 include make/quality.mk
 include make/release.mk
+-include make/kubernetes.mk
 
 .PHONY: help
 help: ## Show this list

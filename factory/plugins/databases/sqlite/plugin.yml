@@ -1,0 +1,12 @@
+contract: 1
+kind: database
+name: sqlite
+title: SQLite
+help: "one file and no server; the place it runs on needs a disk that outlives a release"
+
+address:
+  example: "sqlite:///data/shop.db"
+  how: "The path of the file. Its folder has to be a volume, or every release starts empty."
+
+test_service:
+  address: "sqlite:"

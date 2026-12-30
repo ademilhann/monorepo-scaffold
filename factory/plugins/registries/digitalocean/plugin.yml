@@ -1,0 +1,14 @@
+contract: 1
+kind: registry
+name: digitalocean
+title: DigitalOcean Container Registry
+
+settings:
+  image_prefix: { required: true, example: registry.digitalocean.com/acme }
+
+secrets:
+  - name: DIGITALOCEAN_ACCESS_TOKEN
+    title: DigitalOcean token
+    purpose: DigitalOcean API token
+    page: https://cloud.digitalocean.com/account/api/tokens/new
+    how: Give it a name and write access to Kubernetes and the registry, then copy it.

@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	api "ms-api"
-	"ms-api/internal/app"
-	"ms-api/internal/cs/setting"
+	api "sf-api"
+	"sf-api/internal/app"
+	"sf-api/internal/cs/setting"
 )
 
 const (
@@ -32,7 +32,7 @@ func main() {
 	defer cancel()
 	go shutDownOn(stop, server)
 
-	log.Printf("Hello World from ms-api %s on http://localhost:%s", settings.Version, settings.Port)
+	log.Printf("Hello World from sf-api %s on http://localhost:%s", settings.Version, settings.Port)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

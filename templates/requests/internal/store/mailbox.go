@@ -2,11 +2,10 @@ package store
 
 import (
 	"context"
-	"errors"
+	"time"
 
-	"github.com/jackc/pgx/v5"
-
-	"ms-requests/internal/request"
+	"sf-requests/internal/database"
+	"sf-requests/internal/request"
 )
 
 type Mailbox struct {
@@ -14,68 +13,89 @@ type Mailbox struct {
 }
 
 func (s Mailbox) Recipients(ctx context.Context) ([]request.Recipient, error) {
-	rows, err := s.pool.Query(ctx, `select u.id, u.admin, min(d.created_at),
-		(select coalesce(jsonb_object_agg(c.kind, c.wanted), '{}') from notice_choice c where c.user_id = u.id)
-		from app_user u join device d on d.user_id = u.id where not u.disabled group by u.id order by u.id`)
+	rows, err := s.db.Query(ctx, `select u.id, u.admin, d.created_at from app_user u join device d on d.user_id = u.id
+		where not u.disabled order by u.id, d.created_at`)
+	devices, err := database.Collect(rows, err, func(scan func(...any) error) (request.Recipient, error) {
+		var recipient request.Recipient
+		return recipient, scan(&recipient.UserID, &recipient.Admin, &recipient.Since)
+	})
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (request.Recipient, error) {
-		var recipient request.Recipient
-		err := row.Scan(&recipient.UserID, &recipient.Admin, &recipient.Since, &recipient.Choices)
-		return recipient, err
-	})
+	var recipients []request.Recipient
+	for _, device := range devices {
+		if len(recipients) > 0 && recipients[len(recipients)-1].UserID == device.UserID {
+			continue
+		}
+		if device.Choices, err = s.Choices(ctx, device.UserID); err != nil {
+			return nil, err
+		}
+		recipients = append(recipients, device)
+	}
+	return recipients, nil
 }
 
 func (s Mailbox) Claim(ctx context.Context, userID int64, notice request.Notice) (bool, error) {
-	result, err := s.pool.Exec(ctx, `insert into notice (user_id, request_id, kind, moment, reminder) values ($1, $2, $3, $4, $5)
-		on conflict do nothing`, userID, notice.RequestID, notice.Kind, notice.Moment, notice.Reminder)
-	return err == nil && result.RowsAffected() == 1, err
+	_, err := s.db.Exec(ctx, `insert into notice (user_id, request_id, kind, moment, reminder) values ($1, $2, $3, $4, $5)`,
+		userID, notice.RequestID, notice.Kind, notice.Moment, notice.Reminder)
+	if database.IsTaken(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (s Mailbox) Devices(ctx context.Context, userID int64) ([]request.Device, error) {
-	rows, err := s.pool.Query(ctx, `select endpoint, key, secret from device where user_id = $1 order by created_at`, userID)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[request.Device])
+	rows, err := s.db.Query(ctx, `select endpoint, "key", secret from device where user_id = $1 order by created_at`, userID)
+	return database.Collect(rows, err, func(scan func(...any) error) (request.Device, error) {
+		var device request.Device
+		return device, scan(&device.Endpoint, &device.Key, &device.Secret)
+	})
 }
 
 func (s Mailbox) AddDevice(ctx context.Context, userID int64, device request.Device) error {
-	_, err := s.pool.Exec(ctx, `insert into device (endpoint, user_id, key, secret) values ($1, $2, $3, $4)
-		on conflict (endpoint) do update set key = excluded.key, secret = excluded.secret, user_id = excluded.user_id,
-		created_at = case when device.user_id = excluded.user_id then device.created_at else now() end`,
-		device.Endpoint, userID, device.Key, device.Secret)
-	return err
+	return s.db.Transact(ctx, func(tx database.Session) error {
+		if _, err := tx.Exec(ctx, `delete from device where endpoint = $1 and user_id <> $2`, device.Endpoint, userID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `insert into device (endpoint, user_id, "key", secret, created_at) values ($1, $2, $3, $4, $5)`+
+			tx.Kind.Upsert("endpoint", `"key"`, "secret"), device.Endpoint, userID, device.Key, device.Secret, time.Now())
+		return err
+	})
 }
 
 func (s Mailbox) RemoveDevice(ctx context.Context, endpoint string) error {
-	_, err := s.pool.Exec(ctx, `delete from device where endpoint = $1`, endpoint)
+	_, err := s.db.Exec(ctx, `delete from device where endpoint = $1`, endpoint)
 	return err
 }
 
 func (s Mailbox) Choices(ctx context.Context, userID int64) (map[request.NoticeKind]bool, error) {
-	var choices map[request.NoticeKind]bool
-	err := s.pool.QueryRow(ctx, `select coalesce(jsonb_object_agg(kind, wanted), '{}') from notice_choice where user_id = $1`, userID).Scan(&choices)
+	choices := map[request.NoticeKind]bool{}
+	rows, err := s.db.Query(ctx, `select kind, wanted from notice_choice where user_id = $1`, userID)
+	_, err = database.Collect(rows, err, func(scan func(...any) error) (request.Choice, error) {
+		var choice request.Choice
+		err := scan(&choice.Kind, &choice.On)
+		choices[choice.Kind] = choice.On
+		return choice, err
+	})
 	return choices, err
 }
 
 func (s Mailbox) Choose(ctx context.Context, userID int64, choice request.Choice) error {
-	_, err := s.pool.Exec(ctx, `insert into notice_choice (user_id, kind, wanted) values ($1, $2, $3)
-		on conflict (user_id, kind) do update set wanted = excluded.wanted`, userID, choice.Kind, choice.On)
+	_, err := s.db.Exec(ctx, `insert into notice_choice (user_id, kind, wanted) values ($1, $2, $3)`+
+		s.db.Kind.Upsert("user_id, kind", "wanted"), userID, choice.Kind, choice.On)
 	return err
 }
 
 func (s *Store) SecretKey(ctx context.Context, name string) (string, error) {
 	var value string
-	err := s.pool.QueryRow(ctx, `select value from secret_key where name = $1`, name).Scan(&value)
-	if errors.Is(err, pgx.ErrNoRows) {
+	err := s.db.QueryRow(ctx, `select value from secret_key where name = $1`, name).Scan(&value)
+	if database.IsMissing(err) {
 		return "", nil
 	}
 	return value, err
 }
 
 func (s *Store) SaveSecretKey(ctx context.Context, name, value string) error {
-	_, err := s.pool.Exec(ctx, `insert into secret_key (name, value) values ($1, $2)`, name, value)
+	_, err := s.db.Exec(ctx, `insert into secret_key (name, value) values ($1, $2)`, name, value)
 	return err
 }

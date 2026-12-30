@@ -17,8 +17,8 @@ Thank you for helping. Small pull requests with one concern are the easiest to t
 
 ## Good to know
 - `make init` turns the working copy into a product. Never run it in the clone you contribute from.
-- `.github/workflows` of a product is generated from `factory/workflows`. Here it holds only the CI of the scaffold.
-- A template stays a running project named `ms`, says Hello World, and has as few dependencies as it can.
+- `.github/workflows` of a product is generated from `factory/plugins/hosts/github/workflows`. Here it holds only the CI of the scaffold.
+- A template stays a running project named `sf`, says Hello World, and has as few dependencies as it can.
 - A new stack needs an entry in `factory/stacks.yml`, a template, a `factory/roles/reviewer-<stack>.md`, a line in the wizard and in
   `factory/tests/answers.yml`.
 - Contributions are under the [MIT license](LICENSE).

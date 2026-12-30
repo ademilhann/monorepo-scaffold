@@ -1,0 +1,45 @@
+name: "Agent - Records"
+
+# Writes down what every agent run did: the job, the tool, the model, how long it took, how it ended and
+# what it cost. The records are files on the branch `agent-runs`; `make agent-runs` sums them up.
+# A run leaves its record as an artifact, because the job of an agent holds no token that can write. This
+# workflow runs the code of the default branch and takes only known fields out of a record.
+on:
+  workflow_run:
+    workflows: ["PR - Checks", "Agent"%%retro_workflow%%]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  keep:
+    if: github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          pattern: agent-records-*
+          path: ${{ runner.temp }}/records
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: %%ci.toolchains.node_version_file%%
+
+      - name: Keep the records
+        env:
+          PREFIX: ${{ github.event.workflow_run.id }}
+          RECORD_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/agent/records.sh keep "$RUNNER_TEMP/records" "$PREFIX"

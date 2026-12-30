@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"ms-requests/internal/repotest"
-	"ms-requests/internal/request"
+	"sf-requests/internal/repotest"
+	"sf-requests/internal/request"
 )
 
 const page = "code/shop/shop-ui/src/page.ts"
@@ -181,7 +181,7 @@ func TestProposePushesOneCommitOnTheNewestMainAndOpensThePull(t *testing.T) {
 	if content := git(t, folder, "show", "agent/request-3:"+page); content != "one\nTWO\nthree\n" {
 		t.Errorf("content %q", content)
 	}
-	if log := git(t, folder, "log", "--format=%s|%an", "main..agent/request-3"); log != "feat(shop-ui-web): x|ms-requests\n" {
+	if log := git(t, folder, "log", "--format=%s|%an", "main..agent/request-3"); log != "feat(shop-ui-web): x|sf-requests\n" {
 		t.Errorf("log %q", log)
 	}
 	var sent map[string]string

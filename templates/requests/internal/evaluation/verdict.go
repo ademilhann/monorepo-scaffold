@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 const mostQuestions = 8

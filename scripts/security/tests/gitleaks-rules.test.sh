@@ -87,6 +87,10 @@ mkdir -p "${fixture}/word"
 echo 'const DOCUMENTATIONSECTIONS = "x"' > "${fixture}/word/constants.ts"
 assert_eq "an upper-case identifier starting with DO is not a key" "" "$(rules_found_in "${fixture}/word")"
 
+packs="$(cd "$(dirname "$config")/../.." && pwd)/factory/plugins/packs"
+assert_eq "the skill packs of the factory pass the scan of a pull request" "" \
+  "$(gitleaks dir "$packs" --config "$config" --no-banner --log-level error --redact -v 2>&1 | grep File: || true)"
+
 mkdir -p "${fixture}/gotest" "${fixture}/gocode"
 echo "const spacesKey = \"${fake_key}\"" > "${fixture}/gotest/store_test.go"
 echo "const spacesKey = \"${fake_key}\"" > "${fixture}/gocode/store.go"

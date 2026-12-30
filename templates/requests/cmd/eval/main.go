@@ -13,12 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	"ms-requests/internal/agent"
-	"ms-requests/internal/evaluation"
-	"ms-requests/internal/github"
-	"ms-requests/internal/request"
-	"ms-requests/internal/rules"
-	"ms-requests/internal/store"
+	"sf-requests/internal/agent"
+	"sf-requests/internal/evaluation"
+	"sf-requests/internal/github"
+	"sf-requests/internal/request"
+	"sf-requests/internal/rules"
+	"sf-requests/internal/store"
 )
 
 const (

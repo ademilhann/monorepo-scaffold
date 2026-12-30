@@ -1,0 +1,4 @@
+[[rule]]
+toolName = ["replace", "run_shell_command", "web_fetch", "google_web_search"]
+decision = "deny"
+priority = 500

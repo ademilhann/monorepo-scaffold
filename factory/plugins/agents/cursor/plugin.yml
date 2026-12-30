@@ -1,0 +1,25 @@
+contract: 1
+kind: agent
+name: cursor
+title: Cursor
+
+command: agent
+folder: .cursor
+gates: [".cursor/hooks.json", ".cursor/mcp.json"]
+traces: { command: cursor-agent, home: .cursor, inside: [CURSOR_AGENT, CURSOR_TRACE_ID] }
+mention: "@cursor"
+# Cursor gives every agent the servers of the session, so a grant to a single agent has no effect in it.
+shares_connectors: true
+
+secrets:
+  - name: CURSOR_API_KEY
+    title: Key for the AI on the server
+    purpose: lets the Cursor agent work on the server
+    page: https://cursor.com/dashboard
+    how: Look for API keys in the dashboard, create one and copy it.
+    env: CURSOR_API_KEY
+
+install:
+  - 'curl -fsSL https://cursor.com/install -o "$RUNNER_TEMP/install-cursor.sh"'
+  - 'bash "$RUNNER_TEMP/install-cursor.sh"'
+  - 'export PATH="$HOME/.local/bin:$PATH"'

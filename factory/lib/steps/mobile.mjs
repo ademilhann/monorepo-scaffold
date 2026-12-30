@@ -52,9 +52,9 @@ export const mobileSteps = (facts) => {
       const address = facts.confirmed[`mobile-api-${project.name}`];
       const isBuilt = facts.confirmed[`mobile-build-${project.name}`];
       return [
-        { id: `mobile-link-${project.name}`, group: GROUP, title: `Expo project of ${project.name}`, needs: ["dependencies"], status: () => doneWhen(state.isLinked && state.hasUpdates, "linked, with updates over the air", state.isLinked ? "updates over the air are off" : "not linked to Expo"), run: (session) => link(session, project, state) },
+        { id: `mobile-link-${project.name}`, group: GROUP, title: `Expo project of ${project.name}`, needs: ["dependencies"], needsTerminal: true, status: () => doneWhen(state.isLinked && state.hasUpdates, "linked, with updates over the air", state.isLinked ? "updates over the air are off" : "not linked to Expo"), run: (session) => link(session, project, state) },
         { id: `mobile-api-${project.name}`, group: GROUP, title: "Address of the API", needs: [`mobile-link-${project.name}`], status: () => (address ? done(address) : missing("the installed app does not know it")), run: (session) => setAddress(session, project, api) },
-        { id: `mobile-build-${project.name}`, group: GROUP, title: "First store build", needs: [`mobile-link-${project.name}`], status: () => (isBuilt ? done("started") : optional("needs an Apple and a Google developer account")), run: (session) => buildFirst(session, project) },
+        { id: `mobile-build-${project.name}`, group: GROUP, title: "First store build", needs: [`mobile-link-${project.name}`], needsTerminal: true, status: () => (isBuilt ? done("started") : optional("needs an Apple and a Google developer account")), run: (session) => buildFirst(session, project) },
       ];
     });
 };

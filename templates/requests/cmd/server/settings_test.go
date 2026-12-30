@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 func reading(changes map[string]string) func(string) string {
@@ -13,7 +13,7 @@ func reading(changes map[string]string) func(string) string {
 			return value
 		}
 		switch name {
-		case "PORT", "SCREENS", "TIME_ZONE", "CHAT_LIMIT_USD", "BUILD_LIMIT_USD", "MONTH_LIMIT_USD":
+		case "PORT", "SCREENS", "TIME_ZONE", "CHAT_LIMIT_USD", "BUILD_LIMIT_USD", "MONTH_LIMIT_USD", "AI_PROVIDER", "AI_MODEL", "AI_URL", "AI_PRICE_USD":
 			return ""
 		}
 		return "value of " + name
@@ -61,5 +61,21 @@ func TestThePrivateKeyMayStandOnOneLine(t *testing.T) {
 	found, err := readSettings(reading(map[string]string{"GITHUB_APP_PRIVATE_KEY": `first\nsecond`}))
 	if err != nil || found.githubAppKey != "first\nsecond" {
 		t.Errorf("key %q, error %v", found.githubAppKey, err)
+	}
+}
+
+func TestAnotherProviderBringsItsOwnKey(t *testing.T) {
+	found, err := readSettings(reading(map[string]string{"AI_PROVIDER": "openai", "ANTHROPIC_API_KEY": ""}))
+	if err != nil || found.agentKey != "value of OPENAI_API_KEY" || found.model.Name != "openai" {
+		t.Errorf("settings %+v, error %v", found, err)
+	}
+	if _, err := readSettings(reading(map[string]string{"AI_PROVIDER": "openai", "OPENAI_API_KEY": ""})); err == nil || !strings.Contains(err.Error(), "OPENAI_API_KEY") {
+		t.Errorf("without its key: got %v", err)
+	}
+	if _, err := readSettings(reading(map[string]string{"AI_PROVIDER": "ollama", "AI_MODEL": "qwen3", "OLLAMA_API_KEY": ""})); err != nil {
+		t.Errorf("Ollama needs no key: got %v", err)
+	}
+	if _, err := readSettings(reading(map[string]string{"AI_PROVIDER": "gpt"})); err == nil || !strings.Contains(err.Error(), "claude, openai, gemini, ollama") {
+		t.Errorf("an unknown one: got %v", err)
 	}
 }

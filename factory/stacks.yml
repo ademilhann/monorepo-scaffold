@@ -99,6 +99,9 @@ ai:
   title: AI assistant (Go server with a React chat)
   template: ai
   role: portal
+  # Who answers and where it keeps what was said: a folder of factory/plugins/providers and one of databases.
+  model: claude
+  database: postgres
   wave: 2
   version: { type: file, file: VERSION }
   test_runner: go
@@ -113,6 +116,8 @@ requests:
   title: "Business requests: from a chat to a pull request"
   template: requests
   role: portal
+  model: claude
+  database: postgres
   wave: 2
   # It decides alone about every open request, so a second replica would do the work twice.
   single_replica: true
@@ -120,8 +125,8 @@ requests:
   open_to_requests: false
   version: { type: file, file: VERSION }
   test_runner: go
-  # Starts what single tests need; the target test-unit does it on its own.
-  test_wrapper: bash scripts/with-postgres.sh
+  # Starts the database single tests need; the target test-unit does it on its own.
+  test_wrapper: bash scripts/with-database.sh
   logic: '^(cmd|internal)/.*\.go$'
   test_files: '^(cmd|internal)/.*_test\.go$'
   product_code: [cmd, internal]

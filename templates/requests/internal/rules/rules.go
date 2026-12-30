@@ -4,7 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 //go:embed rules.json

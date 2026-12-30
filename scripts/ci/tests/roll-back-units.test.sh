@@ -11,12 +11,12 @@ trap 'rm -rf "$work_dir"' EXIT
 cat > "${work_dir}/rollback" <<'SHIM'
 case "$1 $2" in
   "live "*) echo "$LIVE" ;;
-  "restore ms-hooks") exit 1 ;;
-  "restore ms-worker") echo first ;;
+  "restore sf-hooks") exit 1 ;;
+  "restore sf-worker") echo first ;;
   *) echo restored ;;
 esac
 SHIM
-echo "ms-api 7 image:1" > "${work_dir}/versions"
+echo "sf-api 7 image:1" > "${work_dir}/versions"
 export ROLLBACK_SCRIPT="${work_dir}/rollback"
 
 roll_back() {
@@ -24,15 +24,15 @@ roll_back() {
 }
 
 assert_eq "apps go back before the backend they call" \
-  "- ✅ ms-ui-web: back on the previous version
-- ✅ ms-api: back on the previous version" "$(UNITS="ms-api ms-ui-web ms-mobile" roll_back)"
-assert_has "a first release has nothing to go back to" "ms-worker: this was its first release" "$(UNITS=ms-worker roll_back)"
-output="$(UNITS="ms-hooks ms-ui-web" roll_back)"
+  "- ✅ sf-ui-web: back on the previous version
+- ✅ sf-api: back on the previous version" "$(UNITS="sf-api sf-ui-web sf-mobile" roll_back)"
+assert_has "a first release has nothing to go back to" "sf-worker: this was its first release" "$(UNITS=sf-worker roll_back)"
+output="$(UNITS="sf-hooks sf-ui-web" roll_back)"
 assert_eq "a unit that stays broken fails the rollback" "1" "$?"
-assert_has "the others still go back" "✅ ms-ui-web" "$output"
-assert_has "a breaking migration keeps the new version" "ms-api: not taken back" \
-  "$(LIVE=new IRREVERSIBLE=ms-api UNITS=ms-api roll_back)"
+assert_has "the others still go back" "✅ sf-ui-web" "$output"
+assert_has "a breaking migration keeps the new version" "sf-api: not taken back" \
+  "$(LIVE=new IRREVERSIBLE=sf-api UNITS=sf-api roll_back)"
 assert_has "a deploy that kept the old version is an emergency" "a fix is needed now" \
-  "$(LIVE=previous IRREVERSIBLE=ms-api UNITS=ms-api roll_back)"
+  "$(LIVE=previous IRREVERSIBLE=sf-api UNITS=sf-api roll_back)"
 
 finish

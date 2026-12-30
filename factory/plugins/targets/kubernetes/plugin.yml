@@ -1,0 +1,31 @@
+contract: 1
+kind: target
+name: kubernetes
+title: Kubernetes
+critical: ["k8s/*"]
+scope: k8s
+
+settings:
+  auth: { values: [digitalocean, kubeconfig], default: kubeconfig }
+  cluster: {}
+  namespace: { default: default }
+  domain: {}
+  ingress_class: {}
+  cluster_issuer: {}
+
+# used_by: setup means the action setup-deploy signs in with it before the driver runs.
+secrets:
+  - name: DIGITALOCEAN_ACCESS_TOKEN
+    title: DigitalOcean token
+    purpose: DigitalOcean API token
+    page: https://cloud.digitalocean.com/account/api/tokens/new
+    how: Give it a name and write access to Kubernetes and the registry, then copy it.
+    when: { auth: digitalocean }
+    used_by: setup
+  - name: KUBECONFIG
+    title: Access to the cluster
+    purpose: kubeconfig file of the cluster
+    when: { auth: kubeconfig }
+    used_by: setup
+    multiline: true
+    only_in_ci: true

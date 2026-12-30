@@ -1,0 +1,14 @@
+contract: 1
+kind: target
+name: coolify
+title: Coolify
+
+settings:
+  url: { required: true }
+
+secrets:
+  - name: COOLIFY_TOKEN
+    title: Coolify token
+    purpose: Coolify API token with the read, write and deploy permissions
+    page: "{url}/security/api-tokens"
+    how: Mark read, write and deploy, create the token and copy it. API access has to be on in the settings of Coolify.
