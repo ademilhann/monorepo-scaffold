@@ -1,6 +1,6 @@
 product: { name: shop, title: Corner Shop, description: Sells things, package: org.corner }
 repository: { owner: octo, name: corner-shop, approvers: [octo] }
-agents: { tools: [claude, codex, cursor], ci_runner: claude, superpowers: true }
+agents: { tools: [claude, codex, cursor], ci_runner: claude }
 registry: { provider: ghcr }
 targets:
   production: { provider: kubernetes, auth: digitalocean, cluster: c1, namespace: shop, domain: shop.example }

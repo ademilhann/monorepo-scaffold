@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	ai "ms-ai"
-	"ms-ai/internal/app"
+	ai "sf-ai"
+	"sf-ai/internal/app"
 )
 
 const (
@@ -21,9 +21,13 @@ const (
 
 func main() {
 	settings := app.SettingsFrom(os.Getenv)
+	opened, err := app.Open(context.Background(), settings)
+	if err != nil {
+		log.Fatal(err)
+	}
 	server := &http.Server{
 		Addr:              ":" + settings.Port,
-		Handler:           app.Handler(settings),
+		Handler:           opened,
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
@@ -31,9 +35,12 @@ func main() {
 	defer cancel()
 	go shutDownOn(stop, server)
 
-	log.Printf("Hello World from ms-ai %s on http://localhost:%s", ai.Version(), settings.Port)
+	log.Printf("Hello World from sf-ai %s on http://localhost:%s", ai.Version(), settings.Port)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
+	}
+	if err := opened.Close(); err != nil {
+		log.Print(err)
 	}
 }
 

@@ -8,20 +8,25 @@ import (
 	"testing"
 	"time"
 
-	"ms-requests/internal/account"
-	"ms-requests/internal/dbtest"
-	"ms-requests/internal/request"
+	"sf-requests/internal/account"
+	"sf-requests/internal/dbtest"
+	"sf-requests/internal/request"
 )
 
 var noon = time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
 
 func openStore(t *testing.T) *Store {
 	t.Helper()
-	s, err := Open(t.Context(), dbtest.FreshDatabase(t))
+	return openAt(t, dbtest.FreshDatabase(t))
+}
+
+func openAt(t *testing.T, address string) *Store {
+	t.Helper()
+	s, err := Open(t.Context(), address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(s.Close)
+	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 
@@ -188,13 +193,9 @@ func TestTheAgentSetupIsRemembered(t *testing.T) {
 }
 
 func TestOpeningTwiceKeepsTheData(t *testing.T) {
-	s := openStore(t)
-	addUser(t, s, "grace")
-	again, err := Open(context.Background(), s.pool.Config().ConnString())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer again.Close()
+	address := dbtest.FreshDatabase(t)
+	addUser(t, openAt(t, address), "grace")
+	again := openAt(t, address)
 	if users, _ := (Accounts{again}).Users(context.Background()); len(users) != 1 {
 		t.Fatalf("got %d users", len(users))
 	}
@@ -274,5 +275,32 @@ func TestTheFilesOfAResultAreKeptPerRequest(t *testing.T) {
 	}
 	if _, err := (Requests{s}).File(t.Context(), second.ID, "patch"); !errors.Is(err, request.ErrFileGone) {
 		t.Errorf("another request reads the file: %v", err)
+	}
+}
+
+func TestSpendingIsAddedUpPerMonthAndPerson(t *testing.T) {
+	december, january := monthOf(noon), monthOf(noon.AddDate(0, 1, 0))
+	sums := perMonthAndOwner([]request.Spending{
+		{Month: january, OwnerID: 1, Cents: 4}, {Month: december, OwnerID: 2, Cents: 3},
+		{Month: december, OwnerID: 1, Cents: 1}, {Month: december, OwnerID: 1, Cents: 2},
+	})
+	want := []request.Spending{{Month: december, OwnerID: 1, Cents: 3}, {Month: december, OwnerID: 2, Cents: 3}, {Month: january, OwnerID: 1, Cents: 4}}
+	if !reflect.DeepEqual(sums, want) {
+		t.Errorf("got %+v", sums)
+	}
+}
+
+func TestASessionIsKeptUntilItChanges(t *testing.T) {
+	s := openStore(t)
+	if _, err := s.Session(t.Context(), "one"); !errors.Is(err, request.ErrSessionGone) {
+		t.Errorf("got %v", err)
+	}
+	for _, state := range []string{`{"a":1}`, `{"b": "ü"}`} {
+		if err := s.SaveSession(t.Context(), "one", []byte(state)); err != nil {
+			t.Fatal(err)
+		}
+		if found, err := s.Session(t.Context(), "one"); err != nil || string(found) != state {
+			t.Errorf("got %s, %v", found, err)
+		}
 	}
 }

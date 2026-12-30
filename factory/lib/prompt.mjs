@@ -14,7 +14,10 @@ export class Stopped extends Error {}
 export class WentBack extends Error {}
 
 const listed = (text) => text.split(/[\s,]+/).filter(Boolean);
-const labelOf = (options, value) => options.find((option) => option.value === value)?.label ?? String(value);
+const labelOf = (options, value) => {
+  const { short, label } = options.find((option) => option.value === value) ?? {};
+  return short ?? label ?? String(value);
+};
 const shown = (value) => (Array.isArray(value) ? value.join(", ") : String(value)) || "empty";
 
 const createScreen = (output) => {
@@ -30,6 +33,7 @@ const createScreen = (output) => {
     tell: (text) => say(wrapped(text, width() - 2).map((line) => (line ? `  ${line}` : "")).join("\n")),
     section: (title) => say(`\n  ${paint.bold(paint.cyan(title))}\n`),
     answered: (question, answer) => say(`  ${paint.green("✓")} ${question}  ${paint.cyan(fit(answer, Math.max(12, width() - lengthOf(question) - 6)))}`),
+    done: (text) => say(`  ${paint.green("✓")} ${text}`),
   };
 };
 
@@ -238,7 +242,7 @@ export const openPrompt = (input = process.stdin, output = process.stdout) => {
   const screen = createScreen(output);
   const isInteractive = Boolean(input.isTTY && output.isTTY);
   const device = isInteractive ? createInteractive(input, output, screen) : createPiped(input, output, screen);
-  return { ...screen, ...device, isInteractive, output };
+  return { ...screen, ...device, isInteractive, isTerminal: isInteractive, output };
 };
 
 export const remembering = (prompt, { known, save, replay }) => {
@@ -269,5 +273,25 @@ export const remembering = (prompt, { known, save, replay }) => {
       ),
     confirm: (question, fallback, more) =>
       recall(question, { show: (value) => (value ? "Yes" : "No") }, (before) => prompt.confirm(question, before ?? fallback, more)),
+  };
+};
+
+export const suggesting = (prompt) => {
+  let title = "";
+  const asked = (work) => {
+    if (title) prompt.section(title);
+    title = "";
+    return work();
+  };
+  const isFine = (value, { check, isYours }) => !isYours && !check?.(value ?? "");
+  return {
+    ...prompt,
+    section: (text) => {
+      title = text;
+    },
+    ask: async (question, options = {}) => (isFine(options.fallback, options) ? (options.fallback ?? "") : asked(() => prompt.ask(question, options))),
+    chooseOne: async (question, options, chosen, more = {}) => (isFine(chosen, more) ? chosen : asked(() => prompt.chooseOne(question, options, chosen, more))),
+    chooseMany: async (question, options, chosen = [], more = {}) =>
+      isFine(chosen, more) && !(more.isNeeded && chosen.length === 0) ? chosen : asked(() => prompt.chooseMany(question, options, chosen, more)),
   };
 };

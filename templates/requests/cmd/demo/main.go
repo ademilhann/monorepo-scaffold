@@ -9,11 +9,11 @@ import (
 	"syscall"
 	"time"
 
-	"ms-requests/internal/app"
-	"ms-requests/internal/demo"
-	"ms-requests/internal/request"
-	"ms-requests/internal/store"
-	"ms-requests/internal/web"
+	"sf-requests/internal/app"
+	"sf-requests/internal/demo"
+	"sf-requests/internal/request"
+	"sf-requests/internal/store"
+	"sf-requests/internal/web"
 )
 
 const (

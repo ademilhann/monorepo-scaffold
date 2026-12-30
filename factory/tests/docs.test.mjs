@@ -6,7 +6,7 @@ import { anchorOf, brokenLinksIn, isRead, pagesOf, sectionsOf, withNavigation, w
 
 const folder = path.resolve(import.meta.dirname, "../../doc");
 const read = (file) => readFileSync(path.join(folder, file), "utf8");
-const files = readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".md"));
+const files = readdirSync(folder, { recursive: true }).map((file) => file.split(path.sep).join("/")).filter((file) => file.endsWith(".md"));
 const pages = pagesOf(read("README.md"));
 
 const contents = "# Docs\n\n## Start\n\n- [One](start/one.md): the first\n\n## Guides\n\n- [Two](guide/two.md)\n";

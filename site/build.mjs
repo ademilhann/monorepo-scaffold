@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pagesOf } from "../factory/lib/docs.mjs";
+import { onlyFor } from "../factory/lib/only.mjs";
 import { contentsPage, documentPage, partsOf } from "./pages.mjs";
 
 const site = import.meta.dirname;
@@ -23,8 +24,11 @@ for (const part of ["mermaid.esm.min.mjs", "chunks/mermaid.esm.min"]) {
 }
 cpSync(path.join(documents, "images"), path.join(output, "doc/images"), { recursive: true });
 
-const contents = readFileSync(path.join(documents, "README.md"), "utf8");
-const pages = pagesOf(contents).map((page) => ({ ...page, text: readFileSync(path.join(documents, page.file), "utf8") }));
+const EVERYTHING = { has: () => true };
+const readDocument = (file) => onlyFor(readFileSync(path.join(documents, file), "utf8"), EVERYTHING);
+
+const contents = readDocument("README.md");
+const pages = pagesOf(contents).map((page) => ({ ...page, text: readDocument(page.file) }));
 
 write("doc/index.html", contentsPage(contents, pages));
 for (const page of pages) write(`doc/${page.file.replace(/\.md$/, ".html")}`, documentPage(contents, pages, page));

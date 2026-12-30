@@ -3,8 +3,8 @@ package web
 import (
 	"net/http"
 
-	"ms-requests/internal/account"
-	"ms-requests/internal/request"
+	"sf-requests/internal/account"
+	"sf-requests/internal/request"
 )
 
 type named struct {

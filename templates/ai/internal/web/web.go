@@ -6,8 +6,8 @@ import (
 	"log"
 	"net/http"
 
-	"ms-ai/internal/account"
-	"ms-ai/internal/request"
+	"sf-ai/internal/account"
+	"sf-ai/internal/request"
 )
 
 const maxBodyBytes = 64 << 10

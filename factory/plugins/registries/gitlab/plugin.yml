@@ -1,0 +1,19 @@
+contract: 1
+kind: registry
+name: gitlab
+title: GitLab Container Registry (nothing to set up on gitlab.com)
+
+settings:
+  image_prefix: { default: "registry.gitlab.com/{owner}/{name}", example: registry.acme.example/teams/shop }
+
+secrets:
+  - name: REGISTRY_USERNAME
+    title: Registry user
+    purpose: account that reads and pushes images
+    only_on_machine: true
+  - name: REGISTRY_PASSWORD
+    title: Registry password
+    purpose: deploy token of the project (read_registry and write_registry)
+    page: "{address}/{owner}/{name}/-/settings/repository"
+    how: Open Deploy tokens there, create one with read_registry and write_registry and copy it. Its user name is the registry user.
+    only_on_machine: true

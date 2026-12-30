@@ -1,0 +1,57 @@
+name: "Release on Approval - Trigger"
+
+# Runs from the pull request's own ref, so it holds no secret and decides nothing: it only asks
+# release-on-approve.yml, which runs from the default branch, to look at the pull request.
+# Ticking the last manual step after the approval carries the release on.
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request:
+    types: [edited, closed]
+    branches: [%%repository.default_branch%%]
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    if: |
+      (github.event_name == 'pull_request_review' &&
+        github.event.review.state == 'approved' &&
+        contains(fromJson('%%json:repository.approvers%%'), github.event.review.user.login)) ||
+      (github.event_name == 'pull_request' &&
+        contains(fromJson('%%json:repository.approvers%%'), github.event.sender.login) &&
+        github.event.action == 'edited' &&
+        github.event.changes.body != null) ||
+      (github.event_name == 'pull_request' &&
+        github.event.action == 'closed' &&
+        github.event.pull_request.merged == true &&
+        contains(fromJson('%%json:repository.approvers%%'), github.event.pull_request.merged_by.login) &&
+        !contains(github.event.pull_request.labels.*.name, '%%ci.labels.release_auto%%'))
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: github.event.action == 'edited'
+        continue-on-error: true
+        with:
+          ref: %%repository.default_branch%%
+
+      # Only an edit is looked at first. An approval or a merge always starts the release run, because
+      # that run writes on the pull request why it stops. When the look itself fails, the run decides.
+      - name: See whether the edit can carry a release on
+        id: edit
+        if: github.event.action == 'edited'
+        continue-on-error: true
+        run: bash scripts/ci/gate.sh waits
+
+      - name: Dispatch the release gate
+        if: steps.edit.outputs.waits != 'true'
+        run: gh workflow run release-on-approve.yml --repo "$GITHUB_REPOSITORY" --ref %%repository.default_branch%% -f pr="$PR_NUMBER"

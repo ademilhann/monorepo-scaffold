@@ -6,8 +6,8 @@ import (
 	"mime"
 	"net/http"
 
-	"ms-requests/internal/account"
-	"ms-requests/internal/request"
+	"sf-requests/internal/account"
+	"sf-requests/internal/request"
 )
 
 func (s *Server) addAttachment(w http.ResponseWriter, r *http.Request, _ account.User) {

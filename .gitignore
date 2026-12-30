@@ -15,15 +15,13 @@ target/
 # Go
 /code/**/bin/
 
-# Node, React and Expo
+# Node
 node_modules/
 dist/
 coverage/
 *.tsbuildinfo
 .expo/
 expo-env.d.ts
-templates/mobile/android/
-templates/mobile/ios/
 code/**/android/
 code/**/ios/
 
@@ -38,7 +36,7 @@ playwright-report/
 *.log
 
 # Values for this machine: make env creates the folder .<product>/. Never commit them.
-.ms/
+.sf/
 .env
 .env.*
 !.env.example

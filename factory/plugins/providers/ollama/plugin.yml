@@ -1,0 +1,19 @@
+contract: 1
+kind: provider
+name: ollama
+title: Ollama, on your own server
+help: "nothing leaves your servers; you name the model"
+
+values:
+  - name: AI_URL
+    help: Address of the server with /v1 at its end. The place this runs on has to reach it.
+    example: "http://ollama.internal:11434/v1"
+    needed: true
+  - name: AI_MODEL
+    help: A model your server has. For business requests it has to be one that can call tools.
+    example: qwen3
+    needed: true
+  - name: OLLAMA_API_KEY
+    help: Only when something in front of the server asks for a key.
+    secret: true
+    optional: true

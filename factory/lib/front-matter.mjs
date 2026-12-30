@@ -8,7 +8,9 @@ export const readFrontMatter = (text, file = "document") => {
   return { fields: load(match[1]) ?? {}, body: text.slice(match[0].length) };
 };
 
-const line = ([key, value]) => `${key}: ${typeof value === "string" ? JSON.stringify(value) : value}`;
+const scalar = (value) => (typeof value === "string" || typeof value === "object" ? JSON.stringify(value) : value);
+
+const line = ([key, value]) => `${key}: ${scalar(value)}`;
 
 export const withFrontMatter = (fields, body) =>
   `---\n${Object.entries(fields)

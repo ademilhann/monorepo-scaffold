@@ -1,0 +1,10 @@
+contract: 1
+kind: step
+name: migrations
+title: Check changes of the database
+help: A change of the database is tried on one that holds data, before it can lose any.
+
+stage: project
+blocks: true
+needs: []
+writes: []

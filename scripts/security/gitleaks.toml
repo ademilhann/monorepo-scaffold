@@ -70,6 +70,13 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "The two example values the Go skill shows as a mistake"
+regexes = [
+  '''^wJalrXUtnFEMI/K7MDENG$''',
+  '''^abc123-xyz789-secret-key$''',
+]
+
+[[allowlists]]
 description = "GitHub Actions secret interpolation syntax"
 regexTarget = "line"
 regexes = ['''\$\{\{\s*secrets\.''']

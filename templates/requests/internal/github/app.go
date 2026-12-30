@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"sf-requests/internal/request"
 )
 
 const (
@@ -111,29 +113,56 @@ func (a *app) call(ctx context.Context, token, method, path string, body, into a
 		}
 		payload = bytes.NewReader(raw)
 	}
-	request, err := http.NewRequestWithContext(ctx, method, a.apiURL+path, payload)
-	if err != nil {
+	raw, err := a.exchange(ctx, token, method, path, payload, maxResponse)
+	if err != nil || into == nil {
 		return err
 	}
-	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("X-GitHub-Api-Version", apiVersion)
-	response, err := a.http.Do(request)
+	return json.Unmarshal(raw, into)
+}
+
+func (a *app) download(ctx context.Context, token, path string, limit int64) ([]byte, error) {
+	raw, err := a.exchange(ctx, token, http.MethodGet, path, nil, limit)
+	var refused *answerError
+	if errors.As(err, &refused) && (refused.status == http.StatusNotFound || refused.status == http.StatusGone) {
+		return nil, request.ErrFileGone
+	}
+	return raw, err
+}
+
+type answerError struct {
+	status  int
+	action  string
+	problem string
+}
+
+func (e *answerError) Error() string {
+	return fmt.Sprintf("GitHub answered %d to %s: %s", e.status, e.action, e.problem)
+}
+
+func (a *app) exchange(ctx context.Context, token, method, path string, payload io.Reader, limit int64) ([]byte, error) {
+	call, err := http.NewRequestWithContext(ctx, method, a.apiURL+path, payload)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	call.Header.Set("Authorization", "Bearer "+token)
+	call.Header.Set("Accept", "application/vnd.github+json")
+	call.Header.Set("X-GitHub-Api-Version", apiVersion)
+	response, err := a.http.Do(call)
+	if err != nil {
+		return nil, err
 	}
 	defer response.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(response.Body, maxResponse))
+	raw, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if response.StatusCode >= http.StatusBadRequest {
 		var problem struct{ Message string }
 		_ = json.Unmarshal(raw, &problem)
-		return fmt.Errorf("GitHub answered %d to %s %s: %s", response.StatusCode, method, strings.SplitN(path, "?", 2)[0], problem.Message)
+		return nil, &answerError{status: response.StatusCode, action: method + " " + strings.SplitN(path, "?", 2)[0], problem: problem.Message}
 	}
-	if into == nil {
-		return nil
+	if int64(len(raw)) > limit {
+		return nil, fmt.Errorf("the answer of GitHub to %s is too large", path)
 	}
-	return json.Unmarshal(raw, into)
+	return raw, nil
 }

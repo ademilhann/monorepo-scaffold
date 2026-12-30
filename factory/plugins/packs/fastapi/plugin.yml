@@ -1,0 +1,12 @@
+contract: 1
+kind: pack
+name: fastapi
+title: FastAPI
+help: "for a Python project that moves to FastAPI, by its makers"
+
+source:
+  address: "https://github.com/fastapi/fastapi"
+  ref: "0.170.2"
+  commit: "86ea601667aad411a5a55214bcd709d0b93fa099"
+  folder: fastapi/.agents/skills
+  only: [fastapi]

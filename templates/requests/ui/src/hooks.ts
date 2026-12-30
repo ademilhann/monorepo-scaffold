@@ -3,7 +3,7 @@ import { api, CallError } from "@/api";
 import { titleWith, waitsForMe } from "@/view";
 
 const POLL_EVERY = 2000;
-const MOVED = "ms-requests-moved";
+const MOVED = "sf-requests-moved";
 
 function subscribe(changed: () => void) {
   window.addEventListener("popstate", changed);

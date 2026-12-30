@@ -26,7 +26,7 @@ templates; they are real projects, so change them to change what the next projec
 
 ## Add an app to a UI project
 Copy `src/ui/<app>`, add `"<new>Version": "0.1.0"` to `package.json` and `- { key: <new> }` under `apps` in `factory.yml`, then
-`make factory-sync && make env`. The kernel in `src/common` is shared by every app and by the mobile app.
+`make factory-sync && make env`. The kernel in `src/common` is shared by every app<!-- only: stack.expo --> and by the mobile app<!-- /only -->.
 
 ## Bring your own stack
 Choose *Something else* in the wizard. You get the [make contract](../reference/make-contract.md) and a Dockerfile; replace the rest.
@@ -37,19 +37,29 @@ Copy it to `code/<product>/<name>`, give it the make contract, add it to `projec
 override `logic`, `test_files`, `test_paths` and `health` where they differ, and run `make factory-sync`.
 
 ## Rename or remove
-Rename the folder and its `name` and `path` in `factory.yml`, then `make factory-sync`. To remove one, delete both. Its manifests
-under `k8s/` and what runs at the provider are yours to delete.
+Rename the folder and its `name` and `path` in `factory.yml`, then `make factory-sync`. To remove one, delete both. <!-- only: target.kubernetes -->Its manifests
+under `k8s/` are yours to delete. <!-- /only -->What runs at the provider is yours to delete.
+
+## Where code goes
+Every template brings its full package structure, and its `AGENTS.md` holds the tree, who may know whom, and a table that says where a new file goes. `CLAUDE.md`
+only imports it, so all tools read the same rules. `make <project>-arch-check` tests the rings, the layers of a slice, and that the name of a file fits its folder.
+
+- An API slice has `domain` (with `command/handler`, `repo`, `service`, `client`, `event`), `infrastructure`, `rest` (`controller`, `manager`, `dto`), `listener` and `job`. <!-- line: stack.kotlin, stack.go, stack.node, stack.python -->
+- A UI has the shared kernel in `common` (models, use cases, data stores, view models) and one folder for each app with its `pages`. <!-- line: stack.react -->
+- A mobile app has `ui/theme`, `hooks`, `components` and `features`, and takes use cases and view models from the kernel. <!-- line: stack.expo -->
+
+The greeting shows the smallest version. A folder appears with its first file. The `new-…` skills are the recipes.
 
 ## What each template holds
 
 | Stack | Rings | Dependencies |
 |-------|-------|--------------|
-| `kotlin` | tech, tool, cs, iam, modules, api, bff | Spring Web; ArchUnit for tests |
-| `go`, `node`, `python` | the same | none at run time |
-| `react` | core, domain, infra, ui, and one folder per app | React |
-| `expo` | domain, infra, ui/kit, ui/features, app | Expo, expo-router, expo-updates |
-| `ai` | request, account, store, agent, web, app | none in the server; React in the chat |
-| `requests` | request, account, store, agent, github, push, web, app | Claude SDK and pgx in the server; React in the screens. See [Business requests](business-requests.md) |
+| `kotlin` | tech, tool, cs, iam, modules, api, bff | Spring Web; ArchUnit for tests | <!-- line: stack.kotlin -->
+| `go`, `node`, `python` | tech, tool, cs, iam, modules, api, bff | none at run time | <!-- line: stack.go, stack.node, stack.python -->
+| `react` | core, domain, infra, ui, and one folder per app | React | <!-- line: stack.react -->
+| `expo` | domain, infra, ui/components, ui/features, app | Expo, expo-router, expo-updates | <!-- line: stack.expo -->
+| `ai` | request, account, store, agent, web, app | none in the server; React in the chat <!-- line: stack.ai --> |
+| `requests` | request, account, store, agent, github, push, web, app | Claude SDK and pgx in the server; React in the screens. <!-- line: stack.requests --> |
 | `custom` | yours | none |
 
 ---

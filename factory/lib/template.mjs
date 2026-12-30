@@ -38,8 +38,10 @@ export const selectBlocks = (text, flags) => {
   return kept.join("\n");
 };
 
+const EMPTY_LINE = /^%%([a-zA-Z_][\w.:-]*)%%\n/gm;
+
 export const fillTokens = (text, values) =>
-  text.replace(TOKEN, (whole, token) => {
+  text.replace(EMPTY_LINE, (line, token) => (resolve(values, token) === "" ? "" : line)).replace(TOKEN, (whole, token) => {
     const value = resolve(values, token);
     if (value === undefined) throw new Error(`unknown token ${whole}`);
     return String(value);

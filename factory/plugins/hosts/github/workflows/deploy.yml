@@ -1,0 +1,213 @@
+name: "Deploy"
+run-name: "${{ inputs.operation || 'deploy' }} ${{ inputs.unit || github.ref_name }}"
+
+# One pipeline for every unit: test, build and scan the image, push it, roll it out, check that it
+# answers. Where a unit goes and how it is checked is read from factory.yml.
+on:
+  push:
+    branches: ["%%ci.branches.release_prefix%%*"]
+  workflow_dispatch:
+    inputs:
+      unit:
+        description: "What to deploy; run it from its release branch"
+        required: true
+        type: choice
+        options: %%json:served_unit_names%%
+      operation:
+        description: "ci-build-push: only build and push. deploy: also roll out. rollback: undo the last rollout"
+        required: true
+        type: choice
+        options: [ci-build-push, deploy, rollback]
+  workflow_call:
+    inputs:
+      unit:
+        required: true
+        type: string
+      operation:
+        required: false
+        type: string
+        default: deploy
+      ref:
+        description: "Release commit to build and deploy"
+        required: true
+        type: string
+      passed-suites:
+        description: "Suites that passed on the pull request, as <project>=<fingerprint>"
+        required: false
+        type: string
+        default: ""
+    outputs:
+      stage:
+        description: "live, deploy (failed after it touched production), before-deploy (production unchanged) or released (nothing to deploy)"
+        value: ${{ jobs.deploy.result == 'success' && 'live' || jobs.plan.outputs.served == 'false' && 'released' || jobs.deploy.result == 'skipped' && 'before-deploy' || 'deploy' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.plan.outputs.name }}
+      key: ${{ steps.plan.outputs.key }}
+      project: ${{ steps.plan.outputs.project }}
+      path: ${{ steps.plan.outputs.path }}
+      shares-with: ${{ steps.plan.outputs.shares-with }}
+      served: ${{ steps.plan.outputs.served }}
+      operation: ${{ inputs.operation || 'deploy' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Read the unit from factory.yml
+        id: plan
+        env:
+          UNIT: ${{ inputs.unit }}
+        run: |
+          . scripts/lib/config.sh
+          NAME="${UNIT:-${GITHUB_REF_NAME#"$(factory .ci.branches.release_prefix)"}}"
+          PROJECT="$(unit "$NAME" .project)" || { echo "::error::${NAME} is not a unit of factory.yml"; exit 1; }
+          SHARED="$(project "$PROJECT" '.shares_with // ""')" || SHARED=""
+          {
+            echo "name=${NAME}"
+            echo "key=$(unit "$NAME" .key)"
+            echo "project=${PROJECT}"
+            echo "path=$(unit "$NAME" .path)"
+            echo "shares-with=${SHARED:+$(project "$SHARED" .path)}"
+            echo "served=$(unit "$NAME" '.served | tostring')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.served == 'true' && needs.plan.outputs.operation != 'rollback'
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.deploy.test_timeout_minutes%%
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Detect skip flags in the commit message
+        id: skip
+        if: github.event_name == 'push'
+        run: bash scripts/ci/detect-skip-flags.sh
+
+      - name: Look for the same code tested on the pull request
+        id: tested
+        env:
+          PASSED_SUITES: ${{ inputs.passed-suites }}
+          PROJECT: ${{ needs.plan.outputs.project }}
+        run: echo "passed=$(bash scripts/ci/tested-suites.sh passed "$PROJECT" "$PASSED_SUITES" || echo false)" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-toolchain
+        if: steps.skip.outputs.skip_tests != 'true' && steps.tested.outputs.passed != 'true'
+        with:
+          path: ${{ needs.plan.outputs.path }}
+
+      - name: Run every test
+        if: steps.skip.outputs.skip_tests != 'true' && steps.tested.outputs.passed != 'true'
+        env:
+          PROJECT: ${{ needs.plan.outputs.path }}
+        run: |
+          make -C "$PROJECT" arch-check
+          make -C "$PROJECT" test
+
+  # The image is scanned before it is pushed, so a vulnerable one never reaches the registry.
+  build-push:
+    needs: plan
+    if: needs.plan.outputs.served == 'true' && needs.plan.outputs.operation != 'rollback'
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.deploy.build_timeout_minutes%%
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+      image: ${{ steps.build.outputs.image }}
+    env:
+      UNIT: ${{ needs.plan.outputs.name }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Build the image
+        id: build
+        env:
+          BUILD_ENV: ${{ secrets[format('BUILD_ENV_{0}', needs.plan.outputs.key)] }}
+        run: |
+          VERSION="$(node scripts/release/version.mjs current "$UNIT")"
+          bash scripts/deploy/image.sh build "$UNIT" "$VERSION"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "image=$(bash scripts/deploy/image.sh name "$UNIT" "$VERSION")" >> "$GITHUB_OUTPUT"
+
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.build.outputs.image }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "%%ci.deploy.scan_severity%%"
+          timeout: 5m
+
+      - name: Push the image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+%%registry_secrets%%
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          bash scripts/deploy/image.sh login
+          bash scripts/deploy/image.sh push "$UNIT" "$VERSION"
+          bash scripts/deploy/image.sh logout
+
+  deploy:
+    needs: [plan, test, build-push]
+    if: needs.plan.outputs.operation == 'deploy'
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.deploy.deploy_timeout_minutes%%
+    environment: %%ci.deploy.environment%%
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: ./.github/actions/setup-deploy
+%%cluster_access%%
+
+      - name: Roll out and check that it answers
+        env:
+%%target_secrets%%
+          UNIT: ${{ needs.plan.outputs.name }}
+          IMAGE: ${{ needs.build-push.outputs.image }}
+          VERSION: ${{ needs.build-push.outputs.version }}
+        run: bash scripts/deploy/unit.sh deploy "$UNIT" "$IMAGE" "$VERSION"
+
+  rollback:
+    needs: plan
+    if: needs.plan.outputs.served == 'true' && needs.plan.outputs.operation == 'rollback'
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.deploy.deploy_timeout_minutes%%
+    environment: %%ci.deploy.environment%%
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ./.github/actions/setup-deploy
+%%cluster_access%%
+
+      - name: Undo the last rollout
+        env:
+%%target_secrets%%
+          UNIT: ${{ needs.plan.outputs.name }}
+        run: bash scripts/deploy/unit.sh undo "$UNIT"

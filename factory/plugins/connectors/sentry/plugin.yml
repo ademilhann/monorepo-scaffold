@@ -1,0 +1,13 @@
+contract: 1
+kind: connector
+name: sentry
+title: Sentry
+help: "errors, traces and logs of the running product"
+usual: [session, analyst]
+
+# access names the groups of tools the server offers: inspect only reads, triage resolves, assigns and comments issues.
+url: "https://mcp.sentry.dev/mcp"
+read:
+  url: "https://mcp.sentry.dev/mcp?access=inspect"
+write:
+  url: "https://mcp.sentry.dev/mcp?access=inspect,triage"

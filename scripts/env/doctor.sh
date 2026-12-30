@@ -79,7 +79,7 @@ check_node() {
 check_java() {
   local expected home have
   expected="$(factory .ci.toolchains.java)"
-  need mvn "install Maven, for example: brew install maven"
+  need mvn "install Maven: https://maven.apache.org/install.html"
   if home="$(bash "${SCRIPT_DIR}/jdk.sh" "$expected")"; then
     pass java "JDK ${expected}, in ${home}"
     return
@@ -114,7 +114,7 @@ need git "install git"
 need make "install GNU make"
 check_node
 need jq "install jq, the scripts read factory.yml with it"
-want gitleaks "the commit hook cannot look for secrets: brew install gitleaks"
+want gitleaks "the commit hook cannot look for secrets: https://github.com/gitleaks/gitleaks#installing"
 want gh "make init-doctor sets GitHub up with it: https://cli.github.com"
 want docker "make deploy and the image builds need it"
 if [[ "$(git -C "$ROOT" config core.hooksPath)" == ".githooks" ]]; then
@@ -140,10 +140,7 @@ want curl "the smoke check needs it"
 title "Coding agents"
 while IFS= read -r tool; do
   [[ -n "$tool" ]] || continue
-  case "$tool" in
-    cursor) want cursor-agent "the Cursor editor works without it; reviews from the terminal do not" ;;
-    *) want "$tool" "factory.yml lists it under agents.tools" ;;
-  esac
+  want "$(factory --arg tool "$tool" '.agents.commands[$tool]')" "factory.yml lists ${tool} under agents.tools; reviews from the terminal use it"
 done < <(factory '.agents.tools[]')
 
 if [[ "$failed" -ne 0 && "$as_table" -eq 0 ]]; then

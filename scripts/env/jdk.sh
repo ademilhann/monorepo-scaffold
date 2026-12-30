@@ -16,6 +16,9 @@ places=(
   /usr/local/opt/openjdk*/libexec/openjdk.jdk/Contents/Home
   /home/linuxbrew/.linuxbrew/opt/openjdk*/libexec
   /usr/lib/jvm/*
+  "/c/Program Files/Eclipse Adoptium"/jdk-*
+  "/c/Program Files/Java"/*
+  "/c/Program Files/Microsoft"/jdk-*
   "$HOME"/.sdkman/candidates/java/*
   "$HOME"/.jdks/*
   "$HOME"/.asdf/installs/java/*

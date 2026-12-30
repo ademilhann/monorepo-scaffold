@@ -11,7 +11,7 @@ VERSION_FILE = Path(__file__).parent.parent / "VERSION"
 
 def main() -> None:
     settings = settings_from(os.environ, VERSION_FILE.read_text().strip())
-    print(f"Hello World from ms-api {settings.version} on http://localhost:{settings.port}", flush=True)
+    print(f"Hello World from sf-api {settings.version} on http://localhost:{settings.port}", flush=True)
     waitress.serve(application(settings), host="0.0.0.0", port=settings.port, _quiet=True)
 
 

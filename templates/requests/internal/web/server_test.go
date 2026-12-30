@@ -14,12 +14,12 @@ import (
 	"testing/fstest"
 	"time"
 
-	"ms-requests/internal/account"
-	"ms-requests/internal/dbtest"
-	"ms-requests/internal/demo"
-	"ms-requests/internal/push"
-	"ms-requests/internal/request"
-	"ms-requests/internal/store"
+	"sf-requests/internal/account"
+	"sf-requests/internal/dbtest"
+	"sf-requests/internal/demo"
+	"sf-requests/internal/push"
+	"sf-requests/internal/request"
+	"sf-requests/internal/store"
 )
 
 const adminPassword = "admin-password"
@@ -41,7 +41,7 @@ func openSite(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(database.Close)
+	t.Cleanup(func() { _ = database.Close() })
 	accounts := account.NewService(store.Accounts{Store: database}, time.Now)
 	if err := accounts.EnsureAdmin(t.Context(), "admin", "Admin", adminPassword); err != nil {
 		t.Fatal(err)

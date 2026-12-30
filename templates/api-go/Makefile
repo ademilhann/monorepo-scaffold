@@ -36,4 +36,4 @@ before-commit: arch-check ## Run everything a commit has to pass
 	go test ./...
 
 docker-build: ## Build the image
-	docker build -t ms-api:dev .
+	docker build -t sf-api:dev .

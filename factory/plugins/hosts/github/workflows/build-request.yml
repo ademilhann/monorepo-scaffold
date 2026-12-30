@@ -1,0 +1,72 @@
+name: "Agent - Build a request"
+run-name: "Request ${{ inputs.session }}"
+
+# Writes the code of one business request. The portal starts it, waits for it and takes the change from its artifact.
+# It holds no right to write: the portal checks the change and opens the pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "The name the portal finds this run by"
+        required: true
+      order:
+        description: "What to build"
+        required: true
+      previous:
+        description: "The run whose change this one goes on with"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref_name == '%%repository.default_branch%%'
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.agent.timeout_minutes%%
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      RESULT: ${{ github.workspace }}/../request-result
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+%%request_setups%%
+
+      - name: Bring back the change so far
+        if: inputs.previous != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: bash scripts/agent/request.sh resume "$PREVIOUS" "$RESULT"
+
+      - name: Prepare the order
+        id: order
+        env:
+          ORDER: ${{ inputs.order }}
+        run: bash scripts/agent/request.sh prepare "$RESULT"
+
+      - uses: ./.github/actions/run-agent
+        with:
+          job: implement
+          access: develop
+          output-dir: ${{ steps.order.outputs.folder }}
+          github-token: ${{ github.token }}
+          agent-secret: ${{ secrets.%%agents.jobs.implement.secret.name%% }}
+          prompt: ${{ steps.order.outputs.text }}
+
+      - name: Make the patch
+        run: bash scripts/agent/request.sh finish "$RESULT" "origin/%%repository.default_branch%%"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: request-result
+          path: ${{ steps.order.outputs.folder }}
+          if-no-files-found: ignore
+          retention-days: 30

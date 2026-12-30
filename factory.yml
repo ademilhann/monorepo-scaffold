@@ -12,30 +12,66 @@
 version: 1
 
 product:
-  name: ms
+  name: sf
   title: SF Scaffold
   description: A monorepo with its software factory built in
-  # Root of every Kotlin package and mobile bundle id: the module ms-api becomes com.ms.api.
-  package: com.ms
+  # Your web address, backwards. Names inside the code start with it: the module sf-api becomes com.sf.api.
+  package: com.sf
 
 repository:
+  # Where the code lives.
+  host: github
+  # Address of a server of your own. Empty means the public one.
+  address: ""
   owner: ""
   name: ""
   default_branch: main
-  # GitHub logins whose Approve or Merge starts a release. Empty means the owner.
+  # Logins whose Approve or Merge starts a release. Empty means the owner.
   approvers: []
 
 agents:
   tools: [claude]
-  # The tool CI uses to repair, analyse and implement: claude, codex, cursor or none.
+  # The tool CI uses to repair, analyse and implement: one of tools, or none.
   ci_runner: claude
-  # Login of the GitHub App that opens agent pull requests, without the [bot] suffix.
+  # Login that opens agent pull requests, without the [bot] suffix.
   bot_login: ""
-  superpowers: true
+  # The skills every tool gets on top of the ones of the factory: folders of factory/plugins/packs.
+  # make init marks the ones that fit your projects. make skill-pack adds skills of your own.
+  skill_packs: [superpowers, frontend_design, chrome_devtools]
+  # The model of each tool, unless a job or a role below names another one. Empty is the tool's own choice.
   models:
     claude: claude-opus-5-6
-    codex: ""
-    cursor: ""
+  # Model servers of your own, by name:  <name>: { provider: <provider>, address: "https://models.example.com" }
+  servers: {}
+  # What works on each job: implement, repair, explain, retro, digest, security_review, and review on your machine.
+  #   repair: { tool: <tool>, model: <model>, hard_model: <stronger model for the second try> }
+  jobs:
+    # max_usd stops a run at this amount. Only Claude Code can stop by itself.
+    default: { max_usd: 10 }
+  # The agents of the team. Their texts are in factory/roles. Turn each one on or off here. By default an agent works
+  # in the tool you are using, with its model above. Give it a tool to let other eyes look, in a session of its own:
+  #   security: { enabled: true, tool: <tool>, model: <model> }
+  #   analyst:  { enabled: true, <tool>: <model> }     a model for whenever that tool is in use
+  roles:
+    analyst: { enabled: true }
+    planner: { enabled: true }
+    architect: { enabled: true }
+    verifier: { enabled: true }
+    security: { enabled: true }
+    challenger: { enabled: true }
+    release: { enabled: true }
+    # One for each project, written for its stack. <project>-reviewer sets a single one.
+    reviewer: { enabled: true }
+  # The services your agents reach: folders of factory/plugins/connectors, and under each one who may read or write.
+  # session is the one you talk to, the others are the names under roles. Without an entry an agent reaches nothing,
+  # and an agent in CI never does. Everybody signs in with their own account.
+  #   <service>: { session: read, analyst: read, release: write }
+  connectors: {}
+  # How many days the conversations with an agent stay on each machine. The usual default of the tools is 30.
+  history_days: 180
+  # With monthly_usd: 100 no agent starts in CI once the records of the month add up to that amount.
+  # Prices, in US dollars for a million tokens, for the tools that report only tokens:
+  #   prices: { <model>: { input: 2, output: 8 } }
 
 registry:
   provider: ghcr
@@ -63,16 +99,18 @@ ci:
 
   commits:
     types: [feat, fix, chore, docs, refactor, ci, test, release]
-    extra_scopes: [root, all, factory, k8s, deps]
+    extra_scopes: [root, all, factory, deps]
     max_subject_length: 72
 
   branches:
     # Branches coding agents may push. CI repairs a failing pull request only on one of these.
-    agent_prefixes: [claude/, codex/, cursor/, agent/]
+    # The name of every tool in use is added by itself.
+    agent_prefixes: [agent/]
     # Branches that carry a business user's request. They may only change product code.
     request_prefix: agent/request-
     release_prefix: release-
-    allowed_pattern: '^(main|release-.+|(claude|codex|cursor|agent|dependabot)/.+|(feat|fix|chore|docs|refactor|ci|test)/.+)$'
+    # {agents} stands for the prefixes above.
+    allowed_pattern: '^(main|release-.+|({agents}|dependabot)/.+|(feat|fix|chore|docs|refactor|ci|test)/.+)$'
 
   labels:
     agent_ready: agent-ready
@@ -88,34 +126,39 @@ ci:
     check_timeout_minutes: 45
     # Runs the journey and e2e tests before the merge when a pull request is risky.
     full_tests_on: high
-    # Refuses a `fix` commit whose changed tests also pass on the old code.
-    red_proof: true
+
+  # The steps of a pull request, each a folder under factory/plugins/steps. Take a line out and the
+  # step is gone; add a folder and its name, and it runs. The secret scan, the tests, the release
+  # plan and the approval of a person are not steps: they are always there.
+  steps:
+    - branch_name
+    - commit_lint
     # Lists deleted, skipped and loosened tests on top of the pull request body.
-    test_guard: true
+    - test_guard
+    # Refuses changes of released migrations, and tries new ones on a database with data.
+    - migrations
+    # Refuses a `fix` commit whose changed tests also pass on the old code.
+    - red_proof
     # Posts a short, agent-written summary of the change. Needs the agent secret.
-    digest: true
+    - digest
+    # The security agent reads the change and writes what it found. It warns, it does not block.
+    - security_review
 
   risk:
     # Patterns are shell globs in which * also crosses folders. Tests never raise the level.
+    # The files of the Git host and of the coding agents are added by themselves, here and under gates.
     critical:
       - "*/iam/*"
       - "*/auth/*"
       - "*/db/migration/*"
-      - "k8s/*"
       - "factory.yml"
       - "factory/*"
-      - ".github/workflows/*"
-      - ".github/actions/*"
       - "scripts/ci/*"
       - "scripts/deploy/*"
     # Files that define a gate. They raise the level even when they are tests.
     gates:
       - ".githooks/*"
       - "scripts/security/*"
-      - ".mcp.json"
-      - ".claude/settings*.json"
-      - ".codex/hooks.json"
-      - ".cursor/hooks.json"
       - "Makefile"
       - "make/*"
       - "*/Makefile"
@@ -176,25 +219,20 @@ ci:
     delay_seconds: 10
     baseline_attempts: 3
 
-  mobile:
-    rollout_percent: 10
+  retro:
+    # After a repaired or rolled back pull request an agent proposes the missing test or rule.
+    enabled: true
 
   repair:
     max_attempts: 2
     max_turns: 40
-    # A repair commit that touches one of these is never pushed.
+    # A repair commit that touches one of these is never pushed. The files of the Git host and of the agents count too.
     protected_paths:
       - "factory.yml"
       - "factory/*"
-      - ".github/*"
       - "scripts/ci/*"
       - "scripts/security/*"
       - "scripts/deploy/*"
-      - ".mcp.json"
-      - ".claude/*"
-      - ".codex/*"
-      - ".cursor/*"
-      - ".agents/*"
       - ".githooks/*"
       - "Makefile"
       - "make/*"
@@ -204,9 +242,11 @@ ci:
   agent:
     timeout_minutes: 60
     max_turns: 50
+    # Writes the job, model, duration, outcome and cost of every run to the branch agent-runs.
+    records: true
 
   dependabot:
-    # Off: nothing opens update pull requests. The check-deps skill finds updates when you ask.
+    # Off: nothing opens update pull requests. The check-dependencies skill finds updates when you ask.
     enabled: false
     interval: weekly
     docker_interval: monthly
@@ -235,7 +275,7 @@ ci:
     # Files no agent may edit, and the reason it is told.
     protected_files:
       - pattern: "*/k8s/*[Ss]ecret*.y*ml"
-        reason: kubernetes secret manifest
+        reason: secret manifest of a cluster
       - pattern: "*.pem"
         reason: private key
       - pattern: "*.key"

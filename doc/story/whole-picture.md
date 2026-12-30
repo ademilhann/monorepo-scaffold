@@ -36,7 +36,9 @@ flowchart TB
     Coder["Coder<br/>failing test first,<br/>then the code"]:::agent
     Verifier["Verifier and reviewers<br/>same checks as CI"]:::agent
     Writer["Release writer<br/>summary, assumptions,<br/>manual steps"]:::agent
-    Analyst --> Planner --> Architect --> Coder --> Verifier --> Writer
+    Security["Security<br/>what could an<br/>attacker do?"]:::agent
+    Analyst --> Planner --> Architect --> Coder --> Verifier --> Security --> Writer
+    Security -. "a hole" .-> Coder
     Architect -. "findings, at most 2 rounds" .-> Planner
     Verifier -. "red, at most 3 rounds" .-> Coder
   end
@@ -74,7 +76,7 @@ flowchart TB
   PR --> Prepare
 
   Decide{"Approver reads<br/>summary, risk,<br/>assumptions,<br/>weakened tests"}:::person
-  Results -- "yes, with a short digest" --> Decide
+  Results -- "yes, with a short digest<br/>and a security review" --> Decide
   Repair ~~~ Decide
   Explain ~~~ Decide
   Change["Agent in CI answers<br/>every comment on<br/>the same branch"]:::agent
@@ -122,11 +124,13 @@ flowchart TB
 | 4. The release | [It goes out](release.md) |
 | 5. The end | [When it breaks](recovery.md) |
 
-Three more machines work on their own:
+Five more machines work on their own:
 
 - **`factory.yml`** holds every rule in this picture: who approves, what is risky, how often an agent may try, where things run.
 - **`make factory-check`** refuses a pull request whose workflows no longer match that file.
 - **`security.yml`** looks at the default branch on every push and once a week, while the repository is public.
+- **`retro.yml`** proposes the missing test or rule after a repair or a rollback.
+- **`agent-runs.yml`** writes down what every agent did and what it cost.
 
 ---
 

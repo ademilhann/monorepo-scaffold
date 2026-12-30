@@ -38,7 +38,7 @@ echo "compute_flags"
 
 assert_eq "a plain message skips nothing" \
   "skip_tests=false skip_e2e=false skip_journey=false" \
-  "$(flags_of 'feat(ms-api): add product search endpoint')"
+  "$(flags_of 'feat(sf-api): add product search endpoint')"
 
 assert_eq "[skip-tests] skips every suite" \
   "skip_tests=true skip_e2e=true skip_journey=true" \
@@ -52,13 +52,13 @@ assert_eq "the singular [skip-test] is accepted too" \
 
 assert_eq "[skip-e2e] leaves unit and journey alone" \
   "skip_tests=false skip_e2e=true skip_journey=false" \
-  "$(flags_of 'fix(ms-ui-web): header spacing
+  "$(flags_of 'fix(sf-ui-web): header spacing
 
 [skip-e2e]')"
 
 assert_eq "[skip-journey] leaves unit and e2e alone" \
   "skip_tests=false skip_e2e=false skip_journey=true" \
-  "$(flags_of 'fix(ms-api): null guard
+  "$(flags_of 'fix(sf-api): null guard
 
 [skip-journey]')"
 
@@ -131,7 +131,7 @@ assert_eq "main appends key=value lines to GITHUB_OUTPUT" \
 rm -f "$out_file"
 
 out_file="$(mktemp)"
-COMMIT_MSG='feat(ms-api): add endpoint' GITHUB_OUTPUT="$out_file" \
+COMMIT_MSG='feat(sf-api): add endpoint' GITHUB_OUTPUT="$out_file" \
   bash "${script_under_test}" >/dev/null 2>&1
 assert_eq "main writes explicit false values, never an empty output" \
   "skip_tests=false skip_e2e=false skip_journey=false" \

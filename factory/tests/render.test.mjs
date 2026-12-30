@@ -41,11 +41,11 @@ test("every generated workflow is valid YAML without a leftover token", () => {
 test("an edited, a stale and a missing file are drift", () => {
   syncFiles(root, configWith());
   writeFileSync(path.join(root, "make/projects.mk"), "edited");
-  rmSync(path.join(root, "k8s/ms/ms-api/service.yml"));
+  rmSync(path.join(root, "k8s/sf/sf-api/service.yml"));
   const drift = driftOf(root, configWith({ agents: { tools: [], ci_runner: "none" } })).join("\n");
   assert.match(drift, /make\/projects.mk does not match/);
   assert.match(drift, /agent.yml is no longer generated/);
-  assert.match(drift, /ms-api\/service.yml is missing/);
+  assert.match(drift, /sf-api\/service.yml is missing/);
 });
 
 test("a file that is no longer needed is removed", () => {
@@ -69,7 +69,7 @@ test("an action pin raised by a bot is kept and is no drift", () => {
 
 test("a manifest is written once and then belongs to the project", () => {
   syncFiles(root, configWith());
-  const file = "k8s/ms/ms-api/deployment.yml";
+  const file = "k8s/sf/sf-api/deployment.yml";
   writeFileSync(path.join(root, file), "mine");
   syncFiles(root, configWith());
   assert.equal(read(file), "mine");
@@ -79,16 +79,40 @@ test("a manifest is written once and then belongs to the project", () => {
 test("the project table is filled in and the text around it stays", () => {
   syncFiles(root, configWith());
   assert.match(read("AGENTS.md"), /^before\n/);
-  assert.match(read("AGENTS.md"), /\| `ms-api` \| `code\/ms\/ms-api` \|/);
+  assert.match(read("AGENTS.md"), /\| `sf-api` \| `code\/sf\/sf-api` \|/);
   assert.match(read("AGENTS.md"), /after\n$/);
 });
 
 test("each coding agent gets the same roles in its own format", () => {
-  syncFiles(root, configWith({ agents: { tools: ["claude", "codex", "cursor"], ci_runner: "codex" } }));
+  syncFiles(root, configWith({ agents: { tools: ["claude", "codex", "cursor", "gemini"], ci_runner: "codex" } }));
   assert.match(read(".claude/agents/planner.md"), /^---\nname: "planner"/);
   assert.match(read(".codex/agents/planner.toml"), /^name = "planner"/);
-  assert.match(read(".cursor/agents/ms-api-reviewer.md"), /readonly: true/);
-  assert.match(read(".codex/agents/ms-api-reviewer.toml"), /code\/ms\/ms-api/);
+  assert.match(read(".cursor/agents/sf-api-reviewer.md"), /readonly: true/);
+  assert.match(read(".codex/agents/sf-api-reviewer.toml"), /code\/sf\/sf-api/);
+  assert.match(read(".gemini/agents/planner.md"), /^---\nname: "planner"[^]*\ntools: \[.*"write_file","replace"\]/);
+  assert.doesNotMatch(read(".gemini/agents/sf-api-reviewer.md"), /"write_file"/);
+});
+
+test("gemini reads the same rules and runs the same guards", () => {
+  syncFiles(root, configWith({ agents: { tools: ["gemini"], ci_runner: "gemini" } }));
+  const { context, hooks } = JSON.parse(read(".gemini/settings.json"));
+  assert.deepEqual(context.fileName, ["AGENTS.md"]);
+  const guardsOf = (tool) => hooks.BeforeTool.filter(({ matcher }) => new RegExp(matcher).test(tool)).flatMap((group) => group.hooks.map(({ command }) => /[\w-]+\.sh/.exec(command)[0]));
+  assert.deepEqual(guardsOf("run_shell_command"), ["secret-scan.sh", "guard-command.sh"]);
+  assert.deepEqual(guardsOf("write_file"), ["protect-files.sh"]);
+  assert.deepEqual(guardsOf("replace"), ["protect-files.sh"]);
+  assert.match(hooks.SessionStart[0].hooks[0].command, /start-skill\.sh" \.agents\/skills$/);
+  assert.match(read(".github/workflows/agent.yml"), /@gemini/);
+  assert.match(read(".github/workflows/agent.yml"), /GEMINI_API_KEY/);
+});
+
+test("the conversations with an agent are kept as long as the factory says", () => {
+  const kept = (agents) => {
+    syncFiles(root, configWith({ agents: { tools: ["claude", "gemini"], ci_runner: "none", ...agents } }));
+    return [JSON.parse(read(".claude/settings.json")).cleanupPeriodDays, JSON.parse(read(".gemini/settings.json")).general.sessionRetention.maxAge];
+  };
+  assert.deepEqual(kept({}), [180, "180d"]);
+  assert.deepEqual(kept({ history_days: 14 }), [14, "14d"]);
 });
 
 test("without a mobile project there is no mobile workflow", () => {
@@ -110,4 +134,18 @@ test("the dependency bot gets its file only when it is on, and loses it when it 
   assert.equal(has(".github/dependabot.yml"), true);
   syncFiles(root, withBot(false));
   assert.equal(has(".github/dependabot.yml"), false);
+});
+
+test("an agent with a tool of its own is handed over to a session with that tool", () => {
+  const roles = { security: { tool: "codex", model: "deep" }, architect: { enabled: false } };
+  const agents = { tools: ["claude", "codex"], ci_runner: "claude" };
+  syncFiles(root, configWith({ agents: { ...agents, roles } }));
+  const handedOver = read(".claude/agents/security.md");
+  assert.match(handedOver, /bash scripts\/agent\/role\.sh security/);
+  assert.match(handedOver, /with codex and the model deep/);
+  assert.match(read(".codex/agents/security.toml"), /^model = "deep"$/m);
+  assert.match(read(".codex/agents/security.toml"), /the way an attacker would/);
+  assert.ok(!has(".claude/agents/architect.md"));
+  syncFiles(root, configWith({ agents }));
+  assert.match(read(".claude/agents/security.md"), /the way an attacker would/);
 });

@@ -10,7 +10,7 @@ IRREVERSIBLE="${IRREVERSIBLE:-}"
 
 last_wave_first() {
   factory --arg units "$UNITS" '
-    [.units[] | select((.name | IN($units | split(" ")[])) and (.provider | IN("kubernetes", "railway", "coolify")))]
+    [.units[] | select((.name | IN($units | split(" ")[])) and .served)]
     | sort_by(-.wave)[] | .name'
 }
 

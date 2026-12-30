@@ -1,0 +1,22 @@
+[[rule]]
+toolName = ["web_fetch", "google_web_search"]
+decision = "deny"
+priority = 500
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git push", "git reset --hard", "gh", "curl", "wget", "rm -rf", "sudo", "chmod", "chown"]
+decision = "deny"
+priority = 500
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["make", "npm", "npx", "node", "mvn", "go", "python", "python3", "cd", "git add", "git commit", "git status", "git diff", "git log", "git show"]
+decision = "allow"
+allowRedirection = true
+priority = 100
+
+[[rule]]
+toolName = "activate_skill"
+decision = "allow"
+priority = 100

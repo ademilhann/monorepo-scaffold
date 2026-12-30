@@ -30,11 +30,11 @@ git init -q -b main .
 git config user.email t@t
 git config user.name t
 
-api_test="code/ms/ms-api/src/test/kotlin/PriceTest.kt"
-ui_test="code/ms/ms-ui/tests/unit/price.test.ts"
-mobile_test="code/ms/ms-mobile/tests/unit/cart.test.tsx"
+api_test="code/sf/sf-api/src/test/kotlin/PriceTest.kt"
+ui_test="code/sf/sf-ui/tests/unit/price.test.ts"
+mobile_test="code/sf/sf-mobile/tests/unit/cart.test.tsx"
 
-mkdir -p "$(dirname "$api_test")" "$(dirname "$ui_test")" "$(dirname "$mobile_test")" code/ms/ms-ui/src
+mkdir -p "$(dirname "$api_test")" "$(dirname "$ui_test")" "$(dirname "$mobile_test")" code/sf/sf-ui/src
 
 cat > "$api_test" <<'KT'
 class PriceTest {
@@ -119,7 +119,7 @@ commit_all
 assert_eq "a pr that only adds a test has nothing to show" "" "$(report)"
 
 start_branch
-echo "export const it = 1;" > code/ms/ms-ui/src/price.ts
+echo "export const it = 1;" > code/sf/sf-ui/src/price.ts
 commit_all
 assert_eq "a pr without a test change has nothing to show" "" "$(report)"
 
@@ -138,19 +138,19 @@ assert_eq "a kotlin test with a quoted name is named" "yes" "$(mentions 'rounds 
 assert_eq "a kotlin test with a plain name is named" "yes" "$(mentions 'keepsTheCurrency')"
 
 start_branch
-mkdir -p code/ms/ms-ui/tests/unit/moved
-git mv "$ui_test" code/ms/ms-ui/tests/unit/moved/total.test.ts
+mkdir -p code/sf/sf-ui/tests/unit/moved
+git mv "$ui_test" code/sf/sf-ui/tests/unit/moved/total.test.ts
 commit_all
 assert_eq "a moved file is not a deletion" "" "$(report)"
 
 start_branch
 sed -i.bak '/shows the total/,/^  });/d' "$ui_test" && rm "$ui_test.bak"
-printf 'it("shows the total", () => {\n  expect(total()).toBe(30);\n});\n' > code/ms/ms-ui/tests/unit/other.test.ts
+printf 'it("shows the total", () => {\n  expect(total()).toBe(30);\n});\n' > code/sf/sf-ui/tests/unit/other.test.ts
 commit_all
 assert_eq "a new test with the same title elsewhere does not hide a deletion" "yes" "$(mentions '1 deleted')"
 
 start_branch
-git mv "$ui_test" code/ms/ms-ui/tests/unit/price.helper.ts
+git mv "$ui_test" code/sf/sf-ui/tests/unit/price.helper.ts
 commit_all
 assert_eq "a test file the runner no longer collects is a deletion" "yes" "$(mentions '4 deleted')"
 
@@ -171,7 +171,7 @@ assert_eq "a skipped test is shown" "yes" "$(mentions '1 skipped')"
 assert_eq "a skipped test is not a deleted one" "no" "$(mentions 'deleted or renamed')"
 
 start_branch
-echo 'test.skip("comes later", () => {});' > code/ms/ms-ui/tests/unit/later.test.ts
+echo 'test.skip("comes later", () => {});' > code/sf/sf-ui/tests/unit/later.test.ts
 commit_all
 assert_eq "a new test that is skipped is shown" "yes" "$(mentions 'comes later (skip)')"
 
@@ -237,14 +237,14 @@ assert_eq "markup in a test name cannot leave the list" "/details'x'" \
   "$(bash "$script_under_test" report hostile HEAD | grep "^- \`$ui_test\`: /details" | sed 's/^- [^ ]* //; s/ · .*//')"
 
 start_branch
-mkdir -p code/ms/ms-tools/tests/unit code/ms/ms-worker/internal/price
-printf 'class PriceTest(unittest.TestCase):\n    def test_price(self):\n        self.assertEqual(price(), 1)\n\n    def test_tax(self):\n        self.assertEqual(tax(), 1)\n' > code/ms/ms-tools/tests/unit/test_price.py
-printf 'package price\n\nfunc TestPrice(t *testing.T) {\n\tt.Fatal("wrong price")\n}\n\nfunc TestTax(t *testing.T) {\n\tt.Fatal("wrong tax")\n}\n' > code/ms/ms-worker/internal/price/price_test.go
+mkdir -p code/sf/sf-tools/tests/unit code/sf/sf-worker/internal/price
+printf 'class PriceTest(unittest.TestCase):\n    def test_price(self):\n        self.assertEqual(price(), 1)\n\n    def test_tax(self):\n        self.assertEqual(tax(), 1)\n' > code/sf/sf-tools/tests/unit/test_price.py
+printf 'package price\n\nfunc TestPrice(t *testing.T) {\n\tt.Fatal("wrong price")\n}\n\nfunc TestTax(t *testing.T) {\n\tt.Fatal("wrong tax")\n}\n' > code/sf/sf-worker/internal/price/price_test.go
 commit_all
 git branch -f main HEAD
 start_branch
-printf 'class PriceTest(unittest.TestCase):\n    @unittest.skip("later")\n    def test_price(self):\n        self.assertEqual(price(), 2)\n' > code/ms/ms-tools/tests/unit/test_price.py
-printf 'package price\n\nfunc TestPrice(t *testing.T) {\n\tt.Skip("later")\n\tt.Fatal("wrong price")\n}\n' > code/ms/ms-worker/internal/price/price_test.go
+printf 'class PriceTest(unittest.TestCase):\n    @unittest.skip("later")\n    def test_price(self):\n        self.assertEqual(price(), 2)\n' > code/sf/sf-tools/tests/unit/test_price.py
+printf 'package price\n\nfunc TestPrice(t *testing.T) {\n\tt.Skip("later")\n\tt.Fatal("wrong price")\n}\n' > code/sf/sf-worker/internal/price/price_test.go
 commit_all
 assert_eq "deleted python and go tests are counted" "yes" "$(mentions '2 deleted')"
 assert_eq "skipped python and go tests are counted" "yes" "$(mentions '2 skipped')"

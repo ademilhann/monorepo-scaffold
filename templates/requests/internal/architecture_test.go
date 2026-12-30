@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const module = "ms-requests/"
+const module = "sf-requests/"
 
 func TestTheInnerPackagesUseOnlyTheStandardLibrary(t *testing.T) {
 	for _, inner := range []string{"internal/request", "internal/account"} {
@@ -21,14 +21,18 @@ func TestTheInnerPackagesUseOnlyTheStandardLibrary(t *testing.T) {
 
 func TestTheOuterPackagesDoNotKnowEachOther(t *testing.T) {
 	allowed := map[string][]string{
-		"internal/store":  {"ms-requests/internal/request", "ms-requests/internal/account"},
-		"internal/agent":  {"ms-requests/internal/request"},
-		"internal/github": {"ms-requests/internal/request"},
-		"internal/web":    {"ms-requests/internal/request", "ms-requests/internal/account"},
-		"internal/push":   {"ms-requests/internal/request"},
-		"internal/demo":   {"ms-requests/internal/request"},
+		"internal/database": {},
+		"internal/store":    {"sf-requests/internal/request", "sf-requests/internal/account", "sf-requests/internal/database"},
+		"internal/agent":    {"sf-requests/internal/request", "sf-requests/internal/briefing"},
+		"internal/briefing": {"sf-requests/internal/request"},
+		"internal/chat":     {"sf-requests/internal/request", "sf-requests/internal/briefing"},
+		"internal/duo":      {"sf-requests/internal/request"},
+		"internal/github":   {"sf-requests/internal/request", "sf-requests/internal/briefing"},
+		"internal/web":      {"sf-requests/internal/request", "sf-requests/internal/account"},
+		"internal/push":     {"sf-requests/internal/request"},
+		"internal/demo":     {"sf-requests/internal/request"},
 
-		"internal/evaluation": {"ms-requests/internal/request"},
+		"internal/evaluation": {"sf-requests/internal/request"},
 	}
 	for outer, known := range allowed {
 		for _, used := range importsOf(t, outer) {

@@ -30,14 +30,14 @@ that app. Markdown never releases anything.
 `BREAKING CHANGE:` in a commit makes a major, `feat` a minor, everything else a patch.
 
 ## By hand
-For the day GitHub Actions is down. It needs Docker, the tool of your target and a filled `deploy.env`.
+For the day the pipeline is down. It needs Docker, the tool of your target and a filled `deploy.env`.
 
 ```bash
 make deploy UNIT=shop-api BUMP=patch
 make undo UNIT=shop-api
 ```
 
-`make deploy` releases the default branch as it is on GitHub, never your working copy. It runs the checks, builds, scans, then asks.
+`make deploy` releases the default branch as it is on <!-- only: host.github -->GitHub<!-- /only --><!-- only: host.github and host.gitlab --> or <!-- /only --><!-- only: host.gitlab -->GitLab<!-- /only -->, never your working copy. It runs the checks, builds, scans, then asks.
 
 ---
 

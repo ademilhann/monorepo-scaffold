@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 type People interface {

@@ -33,7 +33,7 @@ flowchart LR
 |------|----------|-----|
 | The agent on your machine | work you want to follow | [Developer](../roles/developer.md) |
 | An issue with the label `agent-ready` | work that can wait until you are back | [Your first change](../start/first-change.md) |
-| The request portal | colleagues who never see code | [Business requests](../guide/business-requests.md) |
+| The request portal | colleagues who never see code | `make add-project`, *Business requests* |
 
 ## Why it asks so little
 

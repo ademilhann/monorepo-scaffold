@@ -1,8 +1,8 @@
 package demo
 
-import "ms-requests/internal/request"
+import "sf-requests/internal/request"
 
-const scope = "ms-ui-admin"
+const scope = "sf-ui-admin"
 
 type step struct {
 	text  string
@@ -59,11 +59,11 @@ func buildTurn(turn int) []step {
 	return []step{
 		{tool: "report_progress", input: map[string]string{"text": "Looking at the Orders screen."}},
 		{step: &request.Step{Kind: request.StepPrepare, Detail: "npm ci"}},
-		{step: &request.Step{Kind: request.StepRead, Detail: "ms-ui/src/ui/admin/OrdersPage.tsx"}},
+		{step: &request.Step{Kind: request.StepRead, Detail: "sf-ui/src/ui/admin/OrdersPage.tsx"}},
 		{step: &request.Step{Kind: request.StepSearch, Detail: "CANCELLED"}},
-		{step: &request.Step{Kind: request.StepWrite, Detail: "ms-ui/src/ui/admin/OrdersPage.tsx"}},
+		{step: &request.Step{Kind: request.StepWrite, Detail: "sf-ui/src/ui/admin/OrdersPage.tsx"}},
 		{tool: "report_progress", input: map[string]string{"text": "The change is written and the checks are running."}},
-		{step: &request.Step{Kind: request.StepCheck, Detail: "make ms-ui-before-commit"}},
+		{step: &request.Step{Kind: request.StepCheck, Detail: "make sf-ui-before-commit"}},
 		{step: &request.Step{Kind: request.StepReview}},
 		result,
 	}

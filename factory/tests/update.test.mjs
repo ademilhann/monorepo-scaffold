@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import { isWindows } from "../lib/system.mjs";
 import { takeUpdate } from "../lib/update.mjs";
 
 const folder = mkdtempSync(path.join(tmpdir(), "update-"));
@@ -80,7 +81,7 @@ test("what belongs to the scaffold alone or to the product alone is left alone",
 
 test("the answers in factory.yml are the product's, only the rules below them are updated", () => {
   const fileWith = (name, rule) => `product:\n  name: ${name}\n\n# ${"-".repeat(96)}\n# CI/CD rules\n\nci:\n  ${rule}\n`;
-  const { scaffold, own, update } = start({ product: { ...PRODUCT, "factory.yml": fileWith("shop", "old: 1") }, next: { "factory.yml": fileWith("ms", "old: 1") } });
+  const { scaffold, own, update } = start({ product: { ...PRODUCT, "factory.yml": fileWith("shop", "old: 1") }, next: { "factory.yml": fileWith("sf", "old: 1") } });
   scaffold.save({ "factory.yml": fileWith("renamed", "newer: 2") });
   assert.deepEqual(update().conflicts, []);
   assert.equal(own.read("factory.yml"), fileWith("shop", "newer: 2"));
@@ -131,7 +132,7 @@ test("work that is not saved stops the update before it starts", () => {
   assert.equal(own.git("branch", "--show-current"), "main");
 });
 
-test("a script stays a script", () => {
+test("a script stays a script", { skip: isWindows && "Windows has no such right on a file; markPrograms gives it in git" }, () => {
   const { scaffold, own, update } = start({ next: { "scripts/a.sh": "#!/bin/sh\n" } });
   chmodSync(path.join(scaffold.root, "scripts/a.sh"), 0o755);
   scaffold.save({});

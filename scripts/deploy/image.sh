@@ -3,26 +3,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "${SCRIPT_DIR}/../lib/config.sh"
-
-registry_host() {
-  local prefix
-  prefix="$(factory '.units[0].image')"
-  echo "${prefix%%/*}"
-}
+. "${SCRIPT_DIR}/registry.sh"
 
 registry_login() {
-  local host
-  host="$(registry_host)"
-  case "$(factory .registry.provider)" in
-    ghcr)
-      printf '%s' "${REGISTRY_PASSWORD:-${GITHUB_TOKEN:-}}" \
-        | docker login "$host" -u "${REGISTRY_USERNAME:-${GITHUB_ACTOR:-}}" --password-stdin ;;
-    digitalocean)
-      printf '%s' "$DIGITALOCEAN_ACCESS_TOKEN" | docker login "$host" -u "$DIGITALOCEAN_ACCESS_TOKEN" --password-stdin ;;
-    *)
-      printf '%s' "$REGISTRY_PASSWORD" | docker login "$host" -u "$REGISTRY_USERNAME" --password-stdin ;;
-  esac
+  registry_password push | tr -d '\n' | docker login "$(registry_host)" -u "$(registry_user push)" --password-stdin
 }
 
 build_arguments() {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ms-requests/internal/repotest"
+	"sf-requests/internal/repotest"
 )
 
 func TestTheRulesNameARepositoryAndSomethingToChange(t *testing.T) {

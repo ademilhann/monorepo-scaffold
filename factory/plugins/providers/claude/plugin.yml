@@ -1,0 +1,13 @@
+contract: 1
+kind: provider
+name: claude
+title: Claude
+help: "the default; for business requests it also brings its own machine that writes the code"
+
+# Business requests: Claude writes the code on a machine of Anthropic. With every other one the agent in CI does it.
+builds_itself: true
+
+values:
+  - name: ANTHROPIC_API_KEY
+    help: Pays for the answers. Create it at https://platform.claude.com under API keys.
+    secret: true

@@ -43,4 +43,4 @@ audit: ## Look for known vulnerabilities in the dependencies
 before-commit: typecheck test-unit ## Run everything a commit has to pass
 
 docker-build: ## Build the image of one app: APP=web
-	docker build --build-arg APP_TYPE=$(APP) -t ms-ui-$(APP):dev .
+	docker build --build-arg APP_TYPE=$(APP) -t sf-ui-$(APP):dev .

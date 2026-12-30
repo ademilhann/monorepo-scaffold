@@ -1,0 +1,15 @@
+contract: 1
+kind: pack
+name: context7
+title: Context7
+help: "current documentation of libraries; sends what is asked to context7.com"
+
+source:
+  address: "https://github.com/upstash/context7"
+  ref: HEAD
+  commit: "65ac339ddf799c02914a36870121e204a86fdd76"
+  folder: skills
+  only: [context7-mcp]
+
+servers:
+  context7: { command: npx, args: ["-y", "@upstash/context7-mcp@4.9.21"] }

@@ -4,7 +4,7 @@
 it that way. The ones here fit the start page of the UI template. Replace them with real requests of your product as soon as
 it has some: a case is worth most when it is a request the agents once got wrong.
 
-They run by hand, because every run spends money: a chat case costs about a dollar, a build case several dollars.
+They run with Claude only, and by hand, because every run spends money: a chat case costs about a dollar, a build case several dollars.
 
 ```bash
 export ANTHROPIC_API_KEY=... REPOSITORY_URL=https://github.com/<owner>/<repo> REPOSITORY_READ_TOKEN=...

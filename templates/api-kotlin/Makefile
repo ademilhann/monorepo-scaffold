@@ -28,13 +28,13 @@ build: ## Build the jar without running the tests
 	mvn -q -B package -DskipTests
 
 arch-check: ## Check that dependencies point inward
-	mvn -q -B test -Dtest='com.ms.api.arch.**'
+	mvn -q -B test -Dtest='com.sf.api.arch.**'
 
 test-unit: ## Run the unit tests
-	mvn -q -B test -Dtest='com.ms.api.unit.**'
+	mvn -q -B test -Dtest='com.sf.api.unit.**'
 
 test-journey: ## Start the application and call its endpoints
-	mvn -q -B test -Dtest='com.ms.api.journey.**'
+	mvn -q -B test -Dtest='com.sf.api.journey.**'
 
 test: ## Run every test
 	mvn -q -B test
@@ -46,4 +46,4 @@ audit: build ## Look for known vulnerabilities in the jar; needs Docker
 before-commit: test ## Run everything a commit has to pass
 
 docker-build: ## Build the image
-	docker build -t ms-api:dev .
+	docker build -t sf-api:dev .

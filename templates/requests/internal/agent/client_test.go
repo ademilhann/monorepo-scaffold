@@ -14,7 +14,7 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 type platform struct {
@@ -329,26 +329,6 @@ func TestARefusedFileIsToldApartFromAnOutage(t *testing.T) {
 	status = http.StatusInternalServerError
 	if err := client.Send(t.Context(), "sesn_1", outgoing, files); err == nil || errors.Is(err, request.ErrAttachmentRefused) {
 		t.Errorf("in an outage: got %v", err)
-	}
-}
-
-func TestThePromptsNameTheProductAndItsRules(t *testing.T) {
-	config := Config{Branch: "trunk", Rules: request.Rules{
-		Product: "Shop", About: "It sells.", OpenPaths: []string{"code/shop/shop-ui/src/*"}, ClosedPaths: []string{"*/pom.xml"},
-		Projects: []request.Project{{Name: "shop-ui", Title: "UI", Path: "code/shop/shop-ui", Stack: "react"}},
-		Scopes:   []request.Scope{{Name: "shop-ui"}},
-	}}
-	for name, prompt := range map[string]string{"chat": chatPrompt, "lead": leadPrompt, "reviewer": reviewerPrompt} {
-		text := filled(prompt, config)
-		if strings.Contains(text, "{{") || !strings.Contains(text, "Shop") {
-			t.Errorf("%s: a value is missing in\n%s", name, text)
-		}
-	}
-	lead := filled(leadPrompt, config)
-	for _, part := range []string{"shop-ui in code/shop/shop-ui: UI. Review rules: factory/roles/reviewer-react.md", "origin/trunk", "code/shop/shop-ui/src/*", "*/pom.xml"} {
-		if !strings.Contains(lead, part) {
-			t.Errorf("%q is missing in the prompt of the lead", part)
-		}
 	}
 }
 

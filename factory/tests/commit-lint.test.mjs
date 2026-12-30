@@ -3,17 +3,17 @@ import { test } from "node:test";
 import { problemsOfMessage } from "../lib/commit-lint.mjs";
 
 const config = {
-  projects: [{ name: "ms-api" }],
-  units: [{ name: "ms-ui-web" }],
+  projects: [{ name: "sf-api" }],
+  units: [{ name: "sf-ui-web" }],
   ci: { commits: { types: ["feat", "fix"], extra_scopes: ["root"], max_subject_length: 72 } },
 };
 
 const problems = (message) => problemsOfMessage(message, config);
 
 test("a conventional message passes", () => {
-  assert.deepEqual(problems("feat(ms-api): add product search\n\nBREAKING CHANGE: the old path is gone"), []);
+  assert.deepEqual(problems("feat(sf-api): add product search\n\nBREAKING CHANGE: the old path is gone"), []);
   assert.deepEqual(problems("fix: keep the page on filter change"), []);
-  assert.deepEqual(problems("fix(ms-ui-web): API calls retry"), []);
+  assert.deepEqual(problems("fix(sf-ui-web): API calls retry"), []);
 });
 
 test("the scope is a project, a released unit or an extra scope", () => {

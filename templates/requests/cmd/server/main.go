@@ -9,13 +9,17 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	requests "ms-requests"
-	"ms-requests/internal/agent"
-	"ms-requests/internal/app"
-	"ms-requests/internal/github"
-	"ms-requests/internal/rules"
-	"ms-requests/internal/store"
-	"ms-requests/internal/web"
+	requests "sf-requests"
+	"sf-requests/internal/agent"
+	"sf-requests/internal/app"
+	"sf-requests/internal/briefing"
+	"sf-requests/internal/chat"
+	"sf-requests/internal/duo"
+	"sf-requests/internal/github"
+	"sf-requests/internal/request"
+	"sf-requests/internal/rules"
+	"sf-requests/internal/store"
+	"sf-requests/internal/web"
 )
 
 const (
@@ -58,9 +62,9 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer database.Close()
-	agents := agent.NewClient(agent.Config{
-		APIKey: settings.anthropicKey, RepositoryURL: repositoryURL, Branch: file.Repository.Branch, Rules: file.Rules, Limits: settings.limits,
-	}, database, repository)
+	place := briefing.Place{Repository: ".", Branch: file.Repository.Branch, Rules: file.Rules}
+	agents, closeAgents := agentsFor(ctx, settings, place, repositoryURL, database, repository)
+	defer closeAgents()
 	return app.Run(ctx, app.Config{
 		Address: ":" + settings.port,
 		Web:     web.Config{Version: requests.Version(), SiteURL: settings.siteURL, Secure: settings.isEncrypted()},
@@ -68,4 +72,17 @@ func run(ctx context.Context) error {
 		Limits:  settings.limits, Rules: file.Rules, Zone: settings.zone,
 		TickEvery: tickEvery, OutputWait: outputWait, Screens: os.DirFS(settings.screens),
 	}, database, agents, repository)
+}
+
+func agentsFor(ctx context.Context, settings settings, place briefing.Place, repositoryURL string, database *store.Store, repository *github.Repository) (request.Agents, func()) {
+	if settings.provider == claude {
+		return agent.NewClient(agent.Config{
+			APIKey: settings.agentKey, RepositoryURL: repositoryURL, Branch: place.Branch, Rules: place.Rules, Limits: settings.limits,
+		}, database, repository), func() {}
+	}
+	library := repository.Library()
+	return duo.Agents{
+		Chat:  chat.New(ctx, chat.Config{Provider: settings.model, Key: settings.agentKey, Place: place, Limit: settings.limits.ChatCents}, library, database),
+		Build: repository.Workshop(place, database),
+	}, library.Close
 }

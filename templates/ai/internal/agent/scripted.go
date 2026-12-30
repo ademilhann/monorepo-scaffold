@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"ms-ai/internal/request"
+	"sf-ai/internal/request"
 )
 
 type Scripted struct{}

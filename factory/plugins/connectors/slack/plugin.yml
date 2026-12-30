@@ -1,0 +1,16 @@
+contract: 1
+kind: connector
+name: slack
+title: Slack
+help: "messages of public channels and their threads"
+usual: [session, analyst]
+
+# Slack lets in only apps it knows. These are the ids it publishes for the two tools in github.com/slackapi/slack-mcp-plugin;
+# an administrator of the workspace may have to allow them. There is none for Codex and Gemini.
+url: "https://mcp.slack.com/mcp"
+client_id: { claude: "1601185624273.8899143856786", cursor: "3660753192626.8903469228982" }
+callback_port: 3118
+read:
+  tools: [slack_search_public, slack_search_channels, slack_search_users, slack_read_channel, slack_read_thread, slack_read_file, slack_read_user_profile, slack_get_reactions]
+write:
+  tools: [slack_send_message_draft, slack_send_message, slack_add_reaction]

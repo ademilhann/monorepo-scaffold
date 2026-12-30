@@ -1,0 +1,12 @@
+contract: 1
+kind: step
+name: digest
+title: Write a short summary of the change
+help: An AI writes a few plain sentences on the pull request, so that you know what you approve. Needs its key and uses your plan.
+
+stage: summary
+blocks: false
+light: true
+once: true
+needs: [agent]
+writes: [comment]

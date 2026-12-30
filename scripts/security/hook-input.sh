@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/windows.sh"
+
 HOOK_BLOCK=2
 trap '[[ $? -eq 0 ]] || exit "$HOOK_BLOCK"' EXIT
 

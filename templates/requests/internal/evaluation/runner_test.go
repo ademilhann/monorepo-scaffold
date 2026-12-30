@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"ms-requests/internal/dbtest"
-	"ms-requests/internal/demo"
-	"ms-requests/internal/request"
-	"ms-requests/internal/store"
+	"sf-requests/internal/dbtest"
+	"sf-requests/internal/demo"
+	"sf-requests/internal/request"
+	"sf-requests/internal/store"
 )
 
 type scriptedPeople struct {
@@ -33,7 +33,7 @@ func newRunner(t *testing.T, people People) Runner {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(database.Close)
+	t.Cleanup(func() { _ = database.Close() })
 	accounts := store.Accounts{Store: database}
 	if err := accounts.SaveAdmin(t.Context(), "evaluation", "Evaluation", ""); err != nil {
 		t.Fatal(err)

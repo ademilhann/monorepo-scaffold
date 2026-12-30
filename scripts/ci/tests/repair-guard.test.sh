@@ -119,8 +119,8 @@ assert_eq "a repair that touches scripts/ci is refused" \
   "repair touches CI configuration" "$(push_refusal "$failed_sha" "$scripts_ci")"
 
 for guarded in .claude/settings.json .claude/skills/c-bump-version/scripts/bump-version.sh .mcp.json \
-  scripts/security/agent-sandbox-check.sh .githooks/pre-commit Makefile code/ms/ms-ui/Makefile \
-  code/ms/ms-ui/scripts/test-changed.mjs; do
+  scripts/security/agent-sandbox-check.sh .githooks/pre-commit Makefile code/sf/sf-ui/Makefile \
+  code/sf/sf-ui/scripts/test-changed.mjs; do
   git checkout -q -B guarded-path "$failed_sha"
   mkdir -p "$(dirname "$guarded")"
   guarded_tip="$(commit_as "$REPAIR_AUTHOR_EMAIL" "$guarded")"
@@ -129,8 +129,8 @@ for guarded in .claude/settings.json .claude/skills/c-bump-version/scripts/bump-
 done
 
 git checkout -q -B source-only "$failed_sha"
-mkdir -p code/ms/ms-ui/src
-source_only="$(commit_as "$REPAIR_AUTHOR_EMAIL" code/ms/ms-ui/src/Makefile.ts)"
+mkdir -p code/sf/sf-ui/src
+source_only="$(commit_as "$REPAIR_AUTHOR_EMAIL" code/sf/sf-ui/src/Makefile.ts)"
 assert_eq "a repair of a source file whose name only contains Makefile is allowed" \
   "" "$(push_refusal "$failed_sha" "$source_only")"
 
@@ -154,7 +154,7 @@ commit_message_as_bot() {
 
 for flag in "[skip-tests]" "[skip-test]" "[skip-e2e]" "[skip-journey]" "[skip ci]" "[ci skip]" "[no ci]" "[skip actions]" "[actions skip]" "[Skip CI]"; do
   git checkout -q -B "skip-flag" "$failed_sha"
-  flagged="$(commit_message_as_bot "fix(ms-api): repair the build
+  flagged="$(commit_message_as_bot "fix(sf-api): repair the build
 
 ${flag}")"
   assert_eq "a repair whose message carries ${flag} is refused" \
@@ -162,14 +162,14 @@ ${flag}")"
 done
 
 git checkout -q -B early-skip-flag "$failed_sha"
-early_flag="$(commit_message_as_bot "fix(ms-api): repair the build [skip ci]
+early_flag="$(commit_message_as_bot "fix(sf-api): repair the build [skip ci]
 
 a body that follows the flag")"
 assert_eq "a skip flag is refused while git is still writing the log" \
   "repair disables CI" "$(slow_git_log_refusal "$failed_sha" "$early_flag")"
 
 git checkout -q -B skip-trailer "$failed_sha"
-trailer="$(commit_message_as_bot "fix(ms-api): repair the build
+trailer="$(commit_message_as_bot "fix(sf-api): repair the build
 
 skip-checks: true")"
 assert_eq "a repair with a skip-checks trailer is refused" \

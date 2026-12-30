@@ -90,7 +90,7 @@ export function RequestsScreen({ user, shelf, explain }: { user: User; shelf: Sh
         </div>
       )}
       <section className="opening">
-        <h1>What should change in MS?</h1>
+        <h1>What should change in SF?</h1>
         <p>{folder ? `Your new request goes into the folder “${folder.name}”.` : "Write what you have in mind, in your own words. We ask about the rest."}</p>
         <Writer
           label="Your request"

@@ -7,7 +7,7 @@ export const Chat = ({ conversation: { messages, isBusy, problem, send } }: Prop
   <main className="chat" aria-busy={isBusy}>
     <header>
       <span className="world" aria-hidden="true" />
-      <h1>MS AI</h1>
+      <h1>SF AI</h1>
     </header>
     <ol aria-live="polite">
       {messages.map(({ role, text }, index) => (

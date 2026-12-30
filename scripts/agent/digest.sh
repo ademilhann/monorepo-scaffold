@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}/../lib/config.sh"
 . "${SCRIPT_DIR}/run.sh"
 
+export AGENT_JOB="${AGENT_JOB:-digest}"
 MARKER="<!-- pr-digest -->"
 HEADING="What this PR does"
 TIMEOUT="$(factory .ci.digest.timeout_seconds)"

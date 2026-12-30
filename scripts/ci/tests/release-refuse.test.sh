@@ -29,7 +29,7 @@ mkdir "${work_dir}/bin"
 cat > "${work_dir}/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$CALLS"
-if [[ "$*" == *"--body-file -"* ]]; then cat >> "$CALLS"; fi
+if [[ "$*" == *"body=@"* ]]; then args="$*"; cat "${args##*body=@}" >> "$CALLS"; fi
 STUB
 chmod 755 "${work_dir}/bin/gh"
 PATH="${work_dir}/bin:$PATH"
@@ -37,7 +37,7 @@ PATH="${work_dir}/bin:$PATH"
 echo "refuse"
 MODE=approve bash "$script_under_test" <<< "**The release stopped:** a reason"
 assert_eq "a refusal stops the gate" "1" "$?"
-assert_eq "the reason is written on the pull request" "1" "$(grep -c 'pr comment 7' "$CALLS")"
+assert_eq "the reason is written on the pull request" "1" "$(grep -c 'issues/7/comments' "$CALLS")"
 assert_eq "with its text" "1" "$(grep -c 'a reason' "$CALLS")"
 assert_eq "an open pull request gets no label" "0" "$(grep -c 'release:refused' "$CALLS")"
 assert_eq "the generic message is not needed any more" "REFUSED=true" "$(cat "$GITHUB_ENV")"

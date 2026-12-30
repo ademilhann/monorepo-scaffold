@@ -1,0 +1,54 @@
+name: Run the coding agent
+description: Runs one job of a coding agent with the tool and the model that factory.yml names for it
+
+inputs:
+  prompt:
+    description: "What the agent has to do"
+    required: true
+  job:
+    description: "The job under agents.jobs: implement, repair, explain or retro"
+    required: true
+  level:
+    description: "normal, or hard for the stronger model of the job"
+    required: false
+    default: normal
+  access:
+    description: "analyse (reads only, writes the output folder), repair (edits and commits) or develop (also pushes and opens pull requests)"
+    required: true
+  max-turns:
+    description: "Upper limit of turns, for the agents that support one"
+    required: false
+    default: "%%ci.agent.max_turns%%"
+  output-dir:
+    description: "Folder outside the checkout where the agent leaves files for the next step"
+    required: false
+    default: ""
+  github-token:
+    description: "Token of the job"
+    required: true
+  agent-secret:
+    description: "The key of the tool or of the model server"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Choose the tool and the model
+      id: agent
+      shell: bash
+      env:
+        AGENT_JOB: ${{ inputs.job }}
+        AGENT_LEVEL: ${{ inputs.level }}
+        ACCESS: ${{ inputs.access }}
+      run: bash scripts/agent/job.sh start "$ACCESS"
+
+%%agent_steps%%
+
+    - name: Keep the record of the run
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: agent-records-${{ github.job }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/agent-records
+        if-no-files-found: ignore
+        retention-days: 7

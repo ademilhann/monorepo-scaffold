@@ -1,4 +1,4 @@
 [project]
-name = "ms-api"
+name = "sf-api"
 dynamic = ["version", "dependencies"]
 requires-python = ">=3.12"

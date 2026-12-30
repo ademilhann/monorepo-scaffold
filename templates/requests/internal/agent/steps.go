@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 const productFolder = "code/"

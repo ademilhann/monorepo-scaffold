@@ -9,8 +9,9 @@ Guardrails) and `%%project.path%%/AGENTS.md` first; they are the source of truth
 where to look. Review the diff, not the whole project.
 
 ## Checklist
-- **Layers**: `@domain` → `@infra` → `ui-kit` → `ui-features` → `app/`. View models come from the shared
+- **Layers**: `domain` → `infra` | `ui/{theme,hooks,components}` → `ui/features` → `app/`. View models come from the shared
   kernel of the UI project, not from here.
+- **Place**: a new file is where the package structure in the `AGENTS.md` of the project puts it.
 - **Passive screens**: a `.tsx` file renders a ready view state and calls an action.
 - **No DOM**: nothing from `react-dom`, `window` or a `web` folder.
 - **Native changes**: a new native module or a config change alters the fingerprint and needs a store build.

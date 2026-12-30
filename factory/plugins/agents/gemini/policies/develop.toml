@@ -1,0 +1,5 @@
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git push --force", "git push -f", "git reset --hard", "rm -rf", "sudo", "chmod", "chown"]
+decision = "deny"
+priority = 500

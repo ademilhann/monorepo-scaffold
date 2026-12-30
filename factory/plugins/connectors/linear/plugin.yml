@@ -1,0 +1,11 @@
+contract: 1
+kind: connector
+name: linear
+title: Linear
+help: "issues, projects and their comments"
+usual: [session, analyst, planner]
+
+url: "https://mcp.linear.app/mcp"
+read:
+  url: "https://mcp.linear.app/mcp/readonly"
+write: {}

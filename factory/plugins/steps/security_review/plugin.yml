@@ -1,0 +1,12 @@
+contract: 1
+kind: step
+name: security_review
+title: Look at the change with the eyes of an attacker
+help: An AI looks for ways to misuse the change and writes them down. It warns, it does not block. Needs its key and uses your plan.
+
+stage: summary
+blocks: false
+needs: [agent]
+writes: [comment]
+# Runs with the tool and the model of agents.roles.security, and not at all when that agent is turned off.
+role: security

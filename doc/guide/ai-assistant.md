@@ -4,14 +4,14 @@
 
 The `ai` stack is a chat **your users** talk to. This page builds an example with it: the support helper of a shop.
 
-It is not the [request portal](business-requests.md). There your own team asks for a change to the software, and a pull request comes out.
+It is not the portal for business requests. There your own team asks for a change to the software, and a pull request comes out.
 
 | | `<product>-ai` | `<product>-requests` |
 |---|---|---|
 | Who writes | your customers | your colleagues |
 | "Where is my order?" | is answered | does not belong here |
 | "Add a filter to the order list" | does not belong here | becomes a pull request |
-| It needs | an API key | an API key, Postgres, a GitHub App |
+| It needs | a model | a model, a database, a GitHub App |
 
 ## The example
 A customer writes *My order is three days late. Can I send it back?* The helper knows the rules of the shop and answers:
@@ -25,6 +25,9 @@ make add-project          # choose "AI assistant", for example with the module n
 make init-doctor          # installs it
 make dev-<product>-support
 ```
+The wizard asks which model answers and where the conversations are kept. Enter takes Claude and Postgres; OpenAI, Gemini, Ollama, MySQL and
+SQLite are there too, and `model` and `database` of the project in `factory.yml` change it later.
+
 Without a key a scripted agent repeats what you write. That costs nothing, and the tests use it too.
 
 ## 2. Tell it who it is
@@ -46,11 +49,15 @@ Rules:
 
 What it must not do matters as much as what it knows. "You cannot see orders" keeps it from inventing one.
 
-## 3. Give it a key
-*Settings of `<product>-support`* in `make init-doctor` sends `ANTHROPIC_API_KEY` to your provider. For your own machine write
-`SHOP_SUPPORT__ANTHROPIC_API_KEY=...` into `.<product>/local.env`; the part before the two underscores is the name of the unit.
+## 3. Give it a model and a database
+*Settings of `<product>-support`* in `make init-doctor` asks for what your choice needs and sends it to your provider: the key, for Ollama the
+address and the model, and `DATABASE_URL`. Without a database a restart forgets the conversations. SQLite is one file, so it needs a disk that
+outlives a release.
 
-Every message costs money. Set a spending limit in the Claude Console, and add a sign-in or a limit per person before the address is public.
+For your own machine write `SHOP_SUPPORT__ANTHROPIC_API_KEY=...` into `.<product>/local.env`; the part before the two underscores is the name of
+the unit. Another model than Claude also needs `SHOP_SUPPORT__AI_PROVIDER=openai`. The `AGENTS.md` of the project lists every variable.
+
+Every message costs money. Set a spending limit at your provider, and add a sign-in or a limit per person before the address is public.
 
 ## 4. Let it look things up
 To answer *Where is my order?* it has to ask your API. The template does not do this yet; it is the first thing you would build. Hand it to

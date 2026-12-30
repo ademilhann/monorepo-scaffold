@@ -31,13 +31,15 @@ is listed on top of the pull request, where it cannot be missed.
 **How much could this hurt?** Files like sign-in, database migrations or the factory itself make a pull request `risk:high`. A
 risky one also runs the slow tests before the merge, not after it.
 
+Then the security agent reads the change once more and writes down what an attacker could do with it. It is an opinion, so it warns and does not block.
+
 The greeting touches none of these. It gets `risk:low`, two new tests, and a short digest for Ada.
 
 > [!TIP]
 > Only branches of agents are repaired. On a branch of your own the agent explains the failure and leaves the code to you.
 
 What counts as risky, how often an agent may try and which checks are required are lines in
-[`factory.yml`](../reference/factory-yml.md#ci). [Workflows](../reference/workflows.md) names the file behind each step.
+[`factory.yml`](../reference/factory-yml.md#ci).<!-- only: host.github --> [Workflows](../reference/workflows.md) names the file behind each step.<!-- /only -->
 
 ---
 

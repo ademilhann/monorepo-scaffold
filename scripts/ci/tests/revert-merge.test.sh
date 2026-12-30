@@ -24,8 +24,8 @@ assert_eq() {
 
 repo="$(mktemp -d)"
 trap 'rm -rf "$repo"' EXIT
-migrations="code/ms/ms-api/src/main/resources/db/migration"
-source_file="code/ms/ms-api/src/Order.kt"
+migrations="code/sf/sf-api/src/main/resources/db/migration"
+source_file="code/sf/sf-api/src/Order.kt"
 
 save() {
   mkdir -p "$(dirname "$1")"

@@ -1,0 +1,20 @@
+contract: 1
+kind: model
+name: ollama
+title: Ollama, on your own server
+
+agents: [claude, codex, gemini]
+refusals:
+  cursor: "Its command knows only the models of a Cursor account; in the editor you can set the address yourself, see doc/guide/coding-agents.md"
+
+settings:
+  address: { required: true }
+  context: {}
+
+secrets:
+  - name: MODEL_API_KEY
+    title: Key of the model server
+    purpose: key of your model server, when something in front of it asks for one
+    how: Ollama itself asks for no key. Skip this unless your address is behind a login.
+    env: MODEL_API_KEY
+    optional: true

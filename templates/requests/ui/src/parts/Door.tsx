@@ -6,7 +6,7 @@ export function Door({ children }: { children: ReactNode }) {
       <div className="welcome">
         <p className="brand">
           <img src="/icon.svg" alt="" width="36" height="36" />
-          MS Requests
+          SF Requests
         </p>
         <p className="promise">Write what should change, see it finished, then approve it.</p>
       </div>
