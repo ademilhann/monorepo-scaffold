@@ -1,0 +1,398 @@
+name: "Release on Approval"
+run-name: "Release PR #${{ inputs.pr }}"
+
+# Dispatched by release-approval-trigger.yml when an approver approves a pull request, merges it or
+# edits its body. It runs from the default branch only, so a pull request can never rewrite the gate
+# that merges and deploys it, and it checks the approval itself instead of trusting its caller.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+        type: string
+      round:
+        description: "How many times this release has already waited for running checks; leave it at 1"
+        required: false
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+
+# One release at a time: the versions noted for a rollback are only right while nothing else ships.
+concurrency:
+  group: release-on-approval
+  cancel-in-progress: false
+  queue: max
+
+# An explicit bash runs with pipefail, so a failed `gh api` at the head of a pipe is not read as an
+# empty answer.
+defaults:
+  run:
+    shell: bash
+
+env:
+  OWN_WORKFLOW: Release on Approval
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  gate:
+    if: github.ref == 'refs/heads/%%repository.default_branch%%'
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 14
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+      actions: write
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+      units: ${{ steps.gate.outputs.units }}
+      pending: ${{ steps.gate.outputs.pending }}
+      wave1: ${{ steps.gate.outputs.wave1 }}
+      wave2: ${{ steps.gate.outputs.wave2 }}
+      wave3: ${{ steps.gate.outputs.wave3 }}
+      watched: ${{ steps.gate.outputs.watched }}
+      bump: ${{ steps.gate.outputs.bump }}
+      irreversible: ${{ steps.gate.outputs.irreversible }}
+      attempt: ${{ github.run_attempt }}
+      merge-sha: ${{ steps.gate.outputs.merge-sha }}
+      passed-suites: ${{ steps.gate.outputs.passed-suites }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ inputs.pr }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: %%ci.toolchains.node_version_file%%
+
+      # The whole decision is scripts/ci/gate.sh: approval, manual steps, checks, locks, plan, merge.
+      # The small runner stops a job after 15 minutes, so a longer wait goes on in a new run.
+      - name: Decide on the release and merge the approved commit
+        id: gate
+        env:
+          ROUND: ${{ inputs.round }}
+          MERGE_TOKEN: ${{ secrets.REPO_PAT }}
+        run: bash scripts/ci/gate.sh decide
+
+      # An approved pull request must never stay open without a word.
+      - name: Say that the gate itself failed
+        if: failure() && env.REFUSED != 'true'
+        run: bash scripts/ci/gate.sh broken
+
+  # Taken before anything ships: what is already broken here is not held against the release.
+  before:
+    needs: gate
+    if: needs.gate.outputs.watched == 'true'
+    runs-on: %%ci.runners.small%%
+    environment: %%ci.deploy.environment%%
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      baseline: ${{ steps.baseline.outputs.baseline }}
+      versions: ${{ steps.versions.outputs.versions }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - uses: ./.github/actions/setup-deploy
+%%cluster_access%%
+
+      - name: Note the live versions
+        id: versions
+        env:
+%%target_secrets%%
+          PR_NUMBER: ${{ inputs.pr }}
+          MERGE_SHA: ${{ needs.gate.outputs.merge-sha }}
+          UNITS: ${{ needs.gate.outputs.units }}
+        run: |
+          VERSIONS="$(bash scripts/ci/release-rollback.sh snapshot "$UNITS" | paste -sd ';' -)"
+          echo "versions=${VERSIONS}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Values for a manual run of release-rollback.yml"
+            echo
+            echo "| input | value |"
+            echo "|-------|-------|"
+            echo "| pr | \`${PR_NUMBER}\` |"
+            echo "| merge-sha | \`${MERGE_SHA}\` |"
+            echo "| units | \`${UNITS}\` |"
+            echo "| versions | \`${VERSIONS}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check production before the release
+        id: baseline
+        run: |
+          {
+            echo "baseline<<END_OF_BASELINE"
+            bash scripts/ci/release-watch.sh baseline
+            echo "END_OF_BASELINE"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # The backends go before the apps that call them; every app and mobile release waits for them.
+  backends:
+    name: Backend
+    needs: [gate, before]
+    if: |
+      needs.gate.outputs.ready == 'true' &&
+      needs.gate.outputs.wave1 != '[]' &&
+      needs.gate.outputs.attempt == github.run_attempt
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJson(needs.gate.outputs.wave1) }}
+    uses: ./.github/workflows/release-unit.yml
+    with:
+      unit: ${{ matrix.unit }}
+      bump: ${{ needs.gate.outputs.bump }}
+      ref: ${{ needs.gate.outputs.merge-sha }}
+      promote: ${{ contains(fromJson(needs.gate.outputs.pending), matrix.unit) }}
+      passed-suites: ${{ needs.gate.outputs.passed-suites }}
+    secrets: inherit
+    permissions:
+      contents: write
+      packages: write
+
+  # A failed deploy inside a called workflow turns its job red, so `backends` succeeds only when
+  # every backend is live.
+  apps:
+    name: App
+    needs: [gate, before, backends]
+    if: |
+      !cancelled() &&
+      needs.gate.outputs.ready == 'true' &&
+      needs.gate.outputs.wave2 != '[]' &&
+      needs.gate.outputs.attempt == github.run_attempt &&
+      needs.before.result == 'success' &&
+      (needs.backends.result == 'success' || needs.gate.outputs.wave1 == '[]')
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJson(needs.gate.outputs.wave2) }}
+    uses: ./.github/workflows/release-unit.yml
+    with:
+      unit: ${{ matrix.unit }}
+      bump: ${{ needs.gate.outputs.bump }}
+      ref: ${{ needs.gate.outputs.merge-sha }}
+      promote: ${{ contains(fromJson(needs.gate.outputs.pending), matrix.unit) }}
+      passed-suites: ${{ needs.gate.outputs.passed-suites }}
+    secrets: inherit
+    permissions:
+      contents: write
+      packages: write
+
+#% if mobile
+  # An update over the air when the installed apps can take it, a store build when they cannot.
+  mobile:
+    name: Mobile
+    needs: [gate, before, backends]
+    if: |
+      !cancelled() &&
+      needs.gate.outputs.ready == 'true' &&
+      needs.gate.outputs.wave3 != '[]' &&
+      needs.gate.outputs.attempt == github.run_attempt &&
+      needs.before.result == 'success' &&
+      (needs.backends.result == 'success' || needs.gate.outputs.wave1 == '[]')
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJson(needs.gate.outputs.wave3) }}
+    uses: ./.github/workflows/release-mobile.yml
+    with:
+      unit: ${{ matrix.unit }}
+      ref: ${{ needs.gate.outputs.merge-sha }}
+    secrets: inherit
+    permissions:
+      contents: write
+
+#% end
+  collect:
+    needs: [gate, before, backends, apps%%mobile_need%%]
+    if: always() && needs.gate.outputs.ready == 'true' && needs.gate.outputs.units != ''
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      stages: ${{ steps.collect.outputs.stages }}
+      live: ${{ steps.collect.outputs.live }}
+      failed: ${{ steps.collect.outputs.failed }}
+      unknown: ${{ steps.collect.outputs.unknown }}
+      updates: ${{ steps.collect.outputs.updates }}
+      stores: ${{ steps.collect.outputs.stores }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          pattern: stage-*
+          path: stages
+          merge-multiple: true
+
+      - name: Read how far every unit came
+        id: collect
+        env:
+          UNITS: ${{ needs.gate.outputs.units }}
+        run: |
+          mkdir -p stages
+          STAGES="$(bash scripts/ci/release-stages.sh collect stages "$UNITS")"
+          {
+            echo "stages=${STAGES}"
+            echo "live=$(bash scripts/ci/release-stages.sh units "$STAGES" live)"
+            echo "failed=$(bash scripts/ci/release-stages.sh units "$STAGES" deploy)"
+            echo "unknown=$(bash scripts/ci/release-stages.sh units "$STAGES" unknown)"
+            echo "updates=$(jq -c '[.[] | select(.operation == "update" and .stage == "live") | {unit, group}]' <<< "$STAGES")"
+            echo "stores=$(jq -c '[.[] | select(.operation == "store" and .stage == "released") | {unit, sha}]' <<< "$STAGES")"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # `broken` names what stopped answering. A watch that could not run leaves it empty, and that is no
+  # evidence against the release.
+  watch:
+    needs: [before, collect]
+    if: |
+      always() &&
+      needs.before.result == 'success' &&
+      needs.collect.result == 'success' &&
+      needs.collect.outputs.failed == '' &&
+      (needs.collect.outputs.live != '' || needs.collect.outputs.unknown != '')
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      broken: ${{ steps.watch.outputs.broken }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - name: Watch production
+        id: watch
+        env:
+          BASELINE: ${{ needs.before.outputs.baseline }}
+        run: |
+          printf '%s\n' "$BASELINE" > baseline.txt
+          CODE=0
+          BROKEN="$(bash scripts/ci/release-watch.sh watch baseline.txt)" || CODE=$?
+          echo "broken=${BROKEN}" >> "$GITHUB_OUTPUT"
+          exit "$CODE"
+
+  # A release whose tests or build failed never reached production and is only reported.
+  rollback:
+    needs: [gate, before, collect, watch]
+    if: |
+      always() &&
+      needs.before.result == 'success' &&
+      needs.collect.result == 'success' &&
+      (needs.watch.outputs.broken != '' || needs.collect.outputs.failed != '')
+    uses: ./.github/workflows/release-rollback.yml
+    with:
+      pr: ${{ inputs.pr }}
+      merge-sha: ${{ needs.gate.outputs.merge-sha }}
+      units: ${{ needs.gate.outputs.units }}
+      versions: ${{ needs.before.outputs.versions }}
+      updates: ${{ needs.collect.outputs.updates }}
+      irreversible: ${{ needs.gate.outputs.irreversible }}
+      reason: ${{ needs.watch.outputs.broken || format('the deploy of {0}', needs.collect.outputs.failed) }}
+    secrets: inherit
+    permissions:
+      contents: read
+      issues: write
+
+#% if mobile
+  promote-mobile:
+    needs: [collect, watch]
+    if: |
+      always() &&
+      needs.watch.result == 'success' &&
+      needs.collect.outputs.updates != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        update: ${{ fromJson(needs.collect.outputs.updates) }}
+    uses: ./.github/workflows/mobile.yml
+    with:
+      unit: ${{ matrix.update.unit }}
+      operation: promote
+      ref: %%repository.default_branch%%
+      group: ${{ matrix.update.group }}
+    secrets: inherit
+    permissions:
+      contents: read
+
+  # The stores take a build back far more slowly than an update, so it waits for a healthy watch.
+  publish-store:
+    needs: [collect, watch]
+    if: |
+      always() &&
+      needs.collect.result == 'success' &&
+      needs.collect.outputs.failed == '' &&
+      needs.collect.outputs.stores != '[]' &&
+      (needs.watch.result == 'success' || needs.watch.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ${{ fromJson(needs.collect.outputs.stores) }}
+    uses: ./.github/workflows/mobile.yml
+    with:
+      unit: ${{ matrix.store.unit }}
+      operation: store
+      ref: ${{ matrix.store.sha }}
+    secrets: inherit
+    permissions:
+      contents: read
+
+#% end
+  # The one comment an approver reads: what is live, what the watch saw, and what went back.
+  report:
+    needs: [gate, before, collect, watch, rollback%%mobile_report_needs%%]
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.ready == 'true'
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - name: Post the result on the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTIONS_URL: ${{ github.server_url }}/${{ github.repository }}/actions
+          ATTEMPT: ${{ needs.gate.outputs.attempt }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUMP: ${{ needs.gate.outputs.bump }}
+          UNITS: ${{ needs.gate.outputs.units }}
+          BEFORE: ${{ needs.before.result }}
+          STAGES: ${{ needs.collect.outputs.stages || '[]' }}
+          WATCH: ${{ needs.watch.result }}
+          BROKEN: ${{ needs.watch.outputs.broken }}
+          ROLLBACK: ${{ needs.rollback.result }}
+          ROLLED_BACK: ${{ needs.rollback.outputs.summary }}
+          MAIN_SUMMARY: ${{ needs.rollback.outputs.main }}
+          PROMOTE_MOBILE: %%promote_mobile_result%%
+          PUBLISH_STORE: %%publish_store_result%%
+        run: |
+          {
+            echo "<!-- release-on-approval -->"
+            bash scripts/ci/release-report.sh
+          } > comment.md
+          . scripts/lib/config.sh && . scripts/host/host.sh
+          host comment "$PR_NUMBER" comment.md

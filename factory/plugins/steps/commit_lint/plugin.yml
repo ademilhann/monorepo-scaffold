@@ -1,0 +1,10 @@
+contract: 1
+kind: step
+name: commit_lint
+title: Check the commit messages
+help: Every message has the same form, because the next version number is worked out from them.
+
+stage: pull_request
+blocks: true
+needs: []
+writes: []

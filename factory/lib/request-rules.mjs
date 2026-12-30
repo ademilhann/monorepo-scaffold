@@ -41,7 +41,12 @@ export const requestRules = (config) => {
   };
 };
 
+const databaseNote = 'Generated from factory.yml by "make factory-sync". Do not edit.';
+
 export const requestRulesFiles = (config) =>
   config.projects
     .filter((project) => project.template === TEMPLATE)
-    .map((project) => [`${project.path}/internal/rules/rules.json`, `${JSON.stringify(requestRules(config), null, 2)}\n`]);
+    .flatMap((project) => [
+      [`${project.path}/internal/rules/rules.json`, `${JSON.stringify(requestRules(config), null, 2)}\n`],
+      [`${project.path}/scripts/database.env`, `# ${databaseNote}\nDATABASE=${project.database}\n`],
+    ]);

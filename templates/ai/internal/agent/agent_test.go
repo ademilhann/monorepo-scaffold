@@ -7,12 +7,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"ms-ai/internal/request"
+	"sf-ai/internal/request"
 )
 
 var history = []request.Message{{Role: request.Person, Text: "hi"}}
 
-func claudeAnswering(t *testing.T, status int, body string, seen *claudeRequest) Claude {
+func answering(t *testing.T, status int, body string, seen any) string {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if seen != nil {
@@ -24,9 +24,12 @@ func claudeAnswering(t *testing.T, status int, body string, seen *claudeRequest)
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
-	claude := NewClaude("key", "a-model")
-	claude.url = server.URL
-	return claude
+	return server.URL
+}
+
+func claudeAnswering(t *testing.T, status int, body string, seen any) Claude {
+	t.Helper()
+	return NewClaude(answering(t, status, body, seen), "key", "a-model")
 }
 
 func TestTheScriptedAgentGreets(t *testing.T) {

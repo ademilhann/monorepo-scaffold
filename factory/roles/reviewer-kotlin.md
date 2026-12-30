@@ -11,8 +11,10 @@ where to look. Review the diff, not the whole project.
 ## Checklist
 - **Rings**: `tech` → `tool` → `cs` | `iam` → `modules` → `api` | `bff`. Nothing inner imports anything outer.
 - **Slice layers**: `domain` names no framework and no vendor type; it declares ports and the outer layer
-  implements them. Slices do not reach into each other.
-- **Thin edge**: a controller or handler parses, delegates in one line and writes the answer.
+  implements them. A slice reaches another one only through `infrastructure/client` or a message.
+- **Place**: a new file is where the package structure in the `AGENTS.md` of the project puts it.
+- **Thin edge**: a controller reads the request and calls its manager in one line. A state change goes through a
+  command handler.
 - **Errors**: failures leave through the one error type of the project, with a stable code.
 - **Kotlin**: no `!!`, immutable by default, constructor injection, no `const val` that crosses rings unseen.
 - **Database**: an entity change ships with its migration; a migration that ran is never edited.

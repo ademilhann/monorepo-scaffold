@@ -54,15 +54,15 @@ call_count() {
 echo "smoke_check"
 
 fake_responses=("OK")
-assert_eq "a healthy endpoint passes on the first attempt" "0" "$(run_smoke https://api.ms.example/_monitoring/ready OK 5)"
+assert_eq "a healthy endpoint passes on the first attempt" "0" "$(run_smoke https://api.sf.example/_monitoring/ready OK 5)"
 assert_eq "a healthy endpoint is fetched once" "1" "$(call_count)"
 
 fake_responses=("__fail__" "__fail__" "OK")
-assert_eq "an endpoint that recovers within the attempts passes" "0" "$(run_smoke https://api.ms.example/_monitoring/ready OK 5)"
+assert_eq "an endpoint that recovers within the attempts passes" "0" "$(run_smoke https://api.sf.example/_monitoring/ready OK 5)"
 assert_eq "it stops fetching once the endpoint answers" "3" "$(call_count)"
 
 fake_responses=("__fail__" "__fail__" "__fail__")
-assert_eq "an endpoint that never answers fails" "1" "$(run_smoke https://api.ms.example/_monitoring/ready OK 3)"
+assert_eq "an endpoint that never answers fails" "1" "$(run_smoke https://api.sf.example/_monitoring/ready OK 3)"
 assert_eq "it fetches exactly the number of attempts" "3" "$(call_count)"
 
 fake_responses=('{"version":"2.4.0"}' '{"version":"2.4.0"}')

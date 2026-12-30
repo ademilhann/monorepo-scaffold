@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}/../deploy/driver.sh"
 
 served_units() {
-  factory '.units[] | select(.provider | IN("kubernetes", "railway", "coolify")) | .name'
+  factory '.units[] | select(.served) | .name'
 }
 
 snapshot_units() {

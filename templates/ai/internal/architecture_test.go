@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const root = "ms-ai/internal/"
+const root = "sf-ai/internal/"
 
 var allowed = map[string][]string{
 	"request": {},

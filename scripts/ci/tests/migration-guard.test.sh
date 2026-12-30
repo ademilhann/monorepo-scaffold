@@ -30,8 +30,8 @@ trap 'rm -rf "$fixture"' EXIT
 cd "$fixture" || exit 1
 git init -q -b main .
 
-migrations="code/ms/ms-api/src/main/resources/db/migration"
-sources="code/ms/ms-api/src/main/kotlin/com/ms/api/modules/product"
+migrations="code/sf/sf-api/src/main/resources/db/migration"
+sources="code/sf/sf-api/src/main/kotlin/com/sf/api/modules/product"
 
 commit_all() {
   git add -A
@@ -123,7 +123,7 @@ commit_all "add a migration"
 assert_eq "a new migration needs the migration test" "true" "$(needs_migration_test main HEAD)"
 
 on_branch
-write "code/ms/ms-api/src/test/resources/db/baseline/core-v1.sql" "CREATE SCHEMA core;"
+write "code/sf/sf-api/src/test/resources/db/baseline/core-v1.sql" "CREATE SCHEMA core;"
 commit_all "baseline"
 assert_eq "a baseline change needs the migration test" "true" "$(needs_migration_test main HEAD)"
 

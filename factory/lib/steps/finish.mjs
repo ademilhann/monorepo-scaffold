@@ -1,41 +1,38 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { probe } from "../facts.mjs";
-import { repositoryFrom } from "../machine.mjs";
-import { nameOf, protectBranch, sendRules } from "./github.mjs";
+import { hostSetupOf } from "../host-setups.mjs";
+import { AGENTS } from "../plugins.mjs";
+import { probe } from "../probe.mjs";
+import { isScaffold, leadsTo, nameOf } from "../repository.mjs";
+import { startsAsProgram } from "../shelf.mjs";
+import { isWindows } from "../system.mjs";
+import { protectBranch, sendRules } from "./host.mjs";
 import { doneWhen, optional } from "./state.mjs";
 
 const GROUP = "Finish";
-const SCAFFOLD = /sf-scaffold(\.git)?$/;
-const PLUGINS = {
-  codex: "In Codex open /plugins, search for superpowers and install it. Then trust the hooks of this repository with /hooks.",
-  cursor: "In the agent chat of Cursor run /add-plugin superpowers.",
-};
 const PROPRIETARY = (holder, year) =>
   `Copyright (c) ${year} ${holder}. All rights reserved.\n\nNobody may use, copy, change or share this software without written permission of the copyright holder.\n`;
 
-const pluginSteps = ({ config, confirmed }) =>
-  config.agents.superpowers
-    ? config.agents.tools
-        .filter((tool) => PLUGINS[tool])
-        .map((tool) => ({
-          id: `superpowers-${tool}`,
-          group: GROUP,
-          title: `Superpowers in ${tool[0].toUpperCase()}${tool.slice(1)}`,
-          status: () => doneWhen(confirmed[`superpowers-${tool}`], "installed", "only you can add a plugin there"),
-          run: async ({ prompt, memory }) => {
-            prompt.tell(`${PLUGINS[tool]}\n`);
-            if (await prompt.confirm("Did you do it?")) memory.confirm(`superpowers-${tool}`);
-          },
-        }))
-    : [];
+const trustSteps = ({ config, confirmed }) =>
+  AGENTS.filter(({ name, trust }) => trust && config.agents.tools.includes(name)).map(({ name, trust }) => ({
+    id: `${name}-hooks`,
+    group: GROUP,
+    title: trust.title,
+    status: () => doneWhen(confirmed[`${name}-hooks`], "trusted", trust.why),
+    run: async ({ prompt, memory }) => {
+      prompt.tell(`${trust.how}\n`);
+      if (await prompt.confirm("Did you do it?")) memory.confirm(`${name}-hooks`);
+    },
+  }));
 
-const licenseText = async (kind, holder, root) => {
+const licenseText = async (kind, holder, { config, memory, root }) => {
   const year = new Date().getFullYear();
   if (kind === "proprietary") return PROPRIETARY(holder, year);
   if (kind === "mit") return readFileSync(path.join(root, "factory/LICENSE"), "utf8").replace(/^Copyright .*$/m, `Copyright (c) ${year} ${holder}`);
-  const { ok, text } = await probe("gh", ["api", `licenses/${kind}`, "--jq", ".body"]);
-  if (!ok) throw new Error("GitHub did not give the text of this license. Try again when you are signed in.");
+  const { NAME, licenseText: textFrom } = hostSetupOf(config);
+  const text = await textFrom(kind, config, memory);
+  if (!text) throw new Error(`${NAME} did not give the text of this license. Try again when you are signed in.`);
   return `${text}\n`;
 };
 
@@ -49,75 +46,113 @@ const chooseLicense = async ({ prompt, facts, memory, root }) => {
       { value: "agpl-3.0", label: "AGPL 3.0: whoever offers it has to share their changes" },
       { value: "none", label: "No file: the same as all rights reserved, but unsaid" },
     ],
-    facts.github.isPrivate === false && facts.github.isThere ? "mit" : "proprietary",
+    facts.host.isPrivate === false && facts.host.isThere ? "mit" : "proprietary",
     { help: "Says what others may do with your code. The factory itself stays under MIT, in factory/LICENSE." },
   );
   if (kind === "none") return memory.confirm("license", "none");
   const holder = await prompt.ask("Owner of the rights", { fallback: facts.raw.product.title, help: "You or your company, as it should stand in the license." });
-  return writeFileSync(path.join(root, "LICENSE"), await licenseText(kind, holder, root));
+  return writeFileSync(path.join(root, "LICENSE"), await licenseText(kind, holder, { config: facts.config, memory, root }));
+};
+
+const KINDS_OF_CHANGE = [
+  { value: "feat", label: "Something new" },
+  { value: "fix", label: "A repair" },
+  { value: "docs", label: "Texts and documents" },
+  { value: "chore", label: "Settings and everything else" },
+];
+const HAS_KIND = /^[a-z]+(\([\w-]+\))?: /;
+
+const asSubject = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`.replace(/\.$/, "");
+
+const askMessage = async ({ facts, prompt }) => {
+  const longest = facts.config.ci.commits.max_subject_length;
+  const said = await prompt.ask("What did you change?", {
+    fallback: facts.git.head ? "change the settings" : "set up the repository",
+    help: "One short line in English, for the history. Everything in this folder is saved with it, except what git ignores: your keys and settings stay on this computer.",
+    check: (text) => (text.length + "chore: ".length > longest ? `At most ${longest - "chore: ".length} characters.` : ""),
+  });
+  if (HAS_KIND.test(said)) return said;
+  return `${await prompt.chooseOne("What kind of change is it?", KINDS_OF_CHANGE, "chore", { help: "It decides how the version number grows with the next release." })}: ${asSubject(said)}`;
+};
+
+export const markPrograms = (root) => {
+  const added = spawnSync("git", ["-C", root, "diff", "--cached", "--name-only", "--diff-filter=A", "-z"], { encoding: "utf8" }).stdout.split("\0").filter(Boolean);
+  const programs = added.filter((file) => startsAsProgram(path.join(root, file)));
+  if (programs.length > 0) spawnSync("git", ["-C", root, "update-index", "-z", "--chmod=+x", "--stdin"], { input: programs.join("\0") });
 };
 
 const commit = async ({ facts, prompt, root, run }) => {
   if (!facts.git.isRepository) run("git", ["init", "--initial-branch", facts.config.repository.default_branch]);
-  const { text } = await probe("git", ["-C", root, "status", "--porcelain", "--untracked-files=all"]);
+  const { ok, text } = await probe("git", ["-C", root, "status", "--porcelain", "--untracked-files=all"]);
   const files = text.split("\n").filter(Boolean);
+  if (ok && files.length === 0) return prompt.tell("Nothing changed since the last time.");
   prompt.tell(`${files.length} files changed${facts.git.hasSavedFactory || files.length > 12 ? "" : `:\n${files.map((line) => `    ${line}`).join("\n")}`}`);
-  const message = await prompt.ask("Commit message", { fallback: "chore: set up the repository", help: "Everything in this folder goes into one commit, except what git ignores: your keys and settings stay on this machine." });
-  if (!run("git", ["add", "--all"]) || !run("git", ["commit", "--quiet", "--message", message])) throw new Error("The commit was refused. The lines above say why.");
+  const message = await askMessage({ facts, prompt });
+  if (!run("git", ["add", "--all"])) throw new Error("The files could not be added. The lines above say why.");
+  if (isWindows) markPrograms(root);
+  if (!run("git", ["commit", "--quiet", "--message", message])) throw new Error("The commit was refused. The lines above say why.");
+  return undefined;
 };
 
 const push = async (session) => {
-  const { facts, prompt, run, gh } = session;
-  const { git, github, config } = facts;
-  const address = `https://github.com/${nameOf(config)}.git`;
+  const { facts, memory, prompt, run } = session;
+  const { git, host, config } = facts;
+  const { NAME, gitEnvironment, openRequest } = hostSetupOf(config);
+  const address = `${config.repository.address}/${nameOf(config)}.git`;
+  const send = (branch) => run("git", ["push", "--set-upstream", "origin", branch], { env: { ...process.env, ...gitEnvironment(config, memory) } });
   if (!git.remote) run("git", ["remote", "add", "origin", address]);
-  else if (SCAFFOLD.test(git.remote) && !nameOf(config).endsWith("/sf-scaffold")) run("git", ["remote", "set-url", "origin", address]);
-  const isProtected = github.hasRules && git.branch === config.repository.default_branch;
+  else if (isScaffold(git.remote) && !nameOf(config).endsWith("/sf-scaffold")) run("git", ["remote", "set-url", "origin", address]);
+  const isProtected = host.hasRules && git.branch === config.repository.default_branch;
   if (!isProtected) {
     prompt.tell(`Pushes ${git.branch} to ${nameOf(config)}.\n`);
-    if (!run("git", ["push", "--set-upstream", "origin", git.branch])) throw new Error("The push was refused. The lines above say why.");
+    if (!send(git.branch)) throw new Error("The push was refused. The lines above say why.");
     return;
   }
   prompt.tell(`${git.branch} is protected, so this goes through a pull request.\n`);
   const branch = `chore/set-up-${git.head.slice(0, 7)}`;
-  if (!run("git", ["switch", "--create", branch]) || !run("git", ["push", "--set-upstream", "origin", branch])) throw new Error("The push was refused. The lines above say why.");
-  gh.do("pull request", ["pr", "create", "--repo", nameOf(config), "--base", git.branch, "--head", branch, "--title", "chore: change the set-up", "--body", `## Summary\nMade with make init-doctor.\n\n## ${config.ci.release.manual_steps_heading}\nNone`]);
-  prompt.tell(`Merge it on GitHub. After that: git fetch && git switch ${git.branch} && git reset --keep origin/${git.branch}`);
+  if (!run("git", ["switch", "--create", branch]) || !send(branch)) throw new Error("The push was refused. The lines above say why.");
+  await openRequest(session, {
+    base: git.branch,
+    branch,
+    title: "chore: change the set-up",
+    body: `## Summary\nMade with make init-doctor.\n\n## ${config.ci.release.manual_steps_heading}\nNone`,
+  });
+  prompt.tell(`Look at it on ${NAME} and merge it. After that, make latest brings the merged version to this computer. In the panel it is called Get the newest version.`);
 };
 
 const leadsToProduct = (remote, config) => {
-  const { owner, name } = repositoryFrom(remote);
-  return remote === "" || SCAFFOLD.test(remote) || `${owner}/${name}` === nameOf(config);
+  return remote === "" || isScaffold(remote) || leadsTo(remote, config);
 };
 
-const isFirstPush = ({ git, github, config }) =>
+const isFirstPush = ({ git, host, config }) =>
   leadsToProduct(git.remote, config) &&
-  git.branch === config.repository.default_branch && git.pushedHead === "" && !github.hasRules;
+  git.branch === config.repository.default_branch && git.pushedHead === "" && !host.hasRules;
 
 export const finishSteps = (facts) => {
   if (!facts.isCreated) return [];
-  const { git, github, config, confirmed, hasLicense } = facts;
+  const { git, host, config, confirmed, hasLicense } = facts;
+  const { NAME } = hostSetupOf(config);
   return [
-    ...pluginSteps(facts),
+    ...trustSteps(facts),
     { id: "license", group: GROUP, title: "License", status: () => doneWhen(hasLicense || confirmed.license, hasLicense ? "LICENSE" : "none, as you chose", "nobody knows what they may do with your code"), run: chooseLicense },
     { id: "commit", group: GROUP, title: "Commit", status: () => doneWhen(git.hasSavedFactory, git.head.slice(0, 7), git.head ? "factory.yml has changes that are not in git" : "nothing is in git yet"), run: commit },
     {
       id: "push",
       group: GROUP,
-      title: "Push to GitHub",
+      title: `Push to ${NAME}`,
       needs: ["commit", "repository-there"],
-      status: () => doneWhen(Boolean(git.head) && git.pushedHead === git.head, git.branch, "GitHub does not have your latest commit"),
+      status: () => doneWhen(Boolean(git.head) && git.pushedHead === git.head, git.branch, `${NAME} does not have your latest commit`),
       run: push,
-      apply: isFirstPush(facts) ? { what: `push ${git.branch}`, run: push } : undefined,
+      apply: isFirstPush(facts) ? { what: `push ${git.branch}`, sendsCommit: true, run: push } : undefined,
     },
     {
       id: "rules",
       group: GROUP,
       title: `Protect ${config.repository.default_branch}`,
       needs: ["push"],
-      status: () => (github.areRulesPaid ? optional("needs a public repository or a paid plan") : doneWhen(github.hasRules, "pull requests with green checks only", "everyone with access can push to it")),
+      status: () => (host.areRulesPaid ? optional("needs a public repository or a paid plan") : doneWhen(host.hasRules && !host.doRulesDiffer, "pull requests with green checks only", host.hasRules ? `its rules on ${NAME} are not the ones of factory.yml` : "everyone with access can push to it")),
       run: protectBranch,
-      apply: { what: `let ${config.repository.default_branch} change only through pull requests with green checks`, run: sendRules },
+      apply: { kind: host.hasRules ? "change" : "create", what: `let ${config.repository.default_branch} change only through pull requests with green checks`, run: sendRules },
     },
   ];
 };

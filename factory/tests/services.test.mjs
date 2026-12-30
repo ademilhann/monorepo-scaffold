@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { createPublicKey, createVerify, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
-import { appNameOf, appToken, isInstalled, manifestOf, startAppCreation } from "../lib/github-app.mjs";
-import { checkToken, coolify, railway } from "../lib/services.mjs";
+import { appNameOf, appToken, isInstalled, manifestOf, startAppCreation } from "../plugins/hosts/github/app.mjs";
+import { checkToken } from "../lib/services.mjs";
+import { coolify } from "../plugins/targets/coolify/api.mjs";
+import { railway } from "../plugins/targets/railway/api.mjs";
 
 const config = { repository: { owner: "acme", name: "corner-shop" } };
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -69,8 +71,10 @@ test("Coolify gets an application that waits for its first release", async () =>
   assert.equal("domains" in body, false);
 });
 
+const coolifyAt = (url) => ({ targets: { home: { provider: "coolify", url } } });
+
 test("a token nobody can check here is taken as it is", async () => {
   assert.deepEqual(await checkToken("EXPO_TOKEN", "x", {}), { problem: "", isChecked: false });
-  assert.deepEqual(await checkToken("COOLIFY_TOKEN", "x", { coolifyUrl: "http://127.0.0.1:9" }), { problem: "", isChecked: false });
-  assert.deepEqual(await checkToken("COOLIFY_TOKEN", "x", { coolifyUrl: api }), { problem: "", isChecked: true });
+  assert.deepEqual(await checkToken("COOLIFY_TOKEN", "x", coolifyAt("http://127.0.0.1:9")), { problem: "", isChecked: false });
+  assert.deepEqual(await checkToken("COOLIFY_TOKEN", "x", coolifyAt(api)), { problem: "", isChecked: true });
 });

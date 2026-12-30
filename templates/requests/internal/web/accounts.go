@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"ms-requests/internal/account"
+	"sf-requests/internal/account"
 )
 
 const (

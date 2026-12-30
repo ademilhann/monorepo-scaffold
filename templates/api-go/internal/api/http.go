@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"ms-api/internal/tech/fault"
+	"sf-api/internal/tech/fault"
 )
 
 const unexpected = "unexpected"

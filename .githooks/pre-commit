@@ -5,10 +5,16 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
+. scripts/lib/windows.sh
+
 bash scripts/security/secret-scan.sh
 
 staged="$(git diff --cached --name-only)"
-if grep -qE '^(factory|\.github/|\.claude/|\.codex/|\.cursor/|\.agents/|make/projects\.mk$)' <<< "$staged"; then
+is_generated() {
+  [ -f factory/generated.json ] && grep -qxFf <(jq -r '.[]' factory/generated.json) <<< "$staged"
+}
+
+if grep -q '^factory' <<< "$staged" || is_generated; then
   make factory-check
 fi
 

@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { isInitialised } from "../lib/setup.mjs";
+import { markPrograms } from "../lib/steps/finish.mjs";
+import { isWindows } from "../lib/system.mjs";
 import { takeUpdate } from "../lib/update.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -29,6 +31,7 @@ const update = () => {
   if (kept.length > 0) console.log(`\nThe scaffold dropped these, but you changed them, so they stay:\n${listed(kept)}`);
   if (conflicts.length > 0) return sayConflicts(conflicts);
   if (!start("make", "factory-sync") || !start("git", "add", "--all")) throw new Error("The generated files could not be written. The lines above say why.");
+  if (isWindows) markPrograms(root);
   return console.log("\nNothing is committed yet. Look at git diff --cached, run make factory-test, then commit.");
 };
 

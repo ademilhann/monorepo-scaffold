@@ -1,0 +1,14 @@
+contract: 1
+kind: pack
+name: postgres
+title: Postgres
+help: "schema, indexes, queries and locks, for a project with a Postgres database"
+fits: [requests]
+database: postgres
+
+source:
+  address: "https://github.com/supabase/agent-skills"
+  ref: v0.1.9
+  commit: "544bfc56c89afe2b87b20017a59b2c6e9502a1fb"
+  folder: skills
+  only: [supabase-postgres-best-practices]

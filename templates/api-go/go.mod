@@ -1,3 +1,3 @@
-module ms-api
+module sf-api
 
 go 1.27

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"ms-api/internal/cs/setting"
+	"sf-api/internal/cs/setting"
 )
 
 func get(t *testing.T, path string) *httptest.ResponseRecorder {

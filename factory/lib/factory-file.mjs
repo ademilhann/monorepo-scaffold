@@ -1,22 +1,6 @@
 import { load } from "../vendor/js-yaml.mjs";
-
-const PLAIN = /^[A-Za-z][\w./-]*$/;
-const RESERVED = /^(true|false|null|yes|no|on|off|y|n)$/i;
-
-const scalar = (value) => {
-  if (typeof value !== "string") return JSON.stringify(value);
-  return PLAIN.test(value) && !RESERVED.test(value) ? value : JSON.stringify(value);
-};
-
-export const flow = (value) => {
-  if (Array.isArray(value)) return `[${value.map(flow).join(", ")}]`;
-  if (value && typeof value === "object") {
-    return `{ ${Object.entries(value)
-      .map(([key, inner]) => `${key}: ${flow(inner)}`)
-      .join(", ")} }`;
-  }
-  return scalar(value);
-};
+import { flow } from "./flow.mjs";
+import { withPath } from "./yaml-edit.mjs";
 
 const isList = (value) => Array.isArray(value) && value.some((item) => typeof item === "object");
 
@@ -38,17 +22,8 @@ const sectionBounds = (lines, section) => {
   return { start, end };
 };
 
-export const withValues = (text, section, values) => {
-  const lines = text.split("\n");
-  for (const [key, value] of Object.entries(values)) {
-    const { start, end } = sectionBounds(lines, section);
-    const line = `  ${key}: ${flow(value)}`;
-    const known = lines.findIndex((current, index) => index > start && index < end && current.startsWith(`  ${key}:`));
-    if (known >= 0) lines[known] = line;
-    else lines.splice(end, 0, line);
-  }
-  return lines.join("\n");
-};
+export const withValues = (text, section, values) =>
+  Object.entries(values).reduce((known, [key, value]) => withPath(known, [section, key], value), text);
 
 const withLines = (text, section, added) => {
   const lines = text.split("\n");
@@ -80,15 +55,20 @@ const withAppValues = (lines, start, end, app, values) => {
   lines[at] = `${/^\s+/.exec(lines[at])[0]}- ${flow({ ...appOn(lines[at]), ...values })}`;
 };
 
+const withUnit = (project, app, values) =>
+  app ? { ...project, apps: project.apps.map((known) => (known.key === app ? { ...known, ...values } : known)) } : { ...project, ...values };
+
 export const withUnitValues = (text, { project, app }, values) => {
   const lines = text.split("\n");
   const section = sectionBounds(lines, "projects");
-  const isProject = (line) => /^ {2}- name: /.test(line) && load(line)[0].name === project;
+  const isInOneLine = (line) => /^ {2}- \{.*\}\s*$/.test(line);
+  const isProject = (line) => (/^ {2}- name: /.test(line) || isInOneLine(line)) && load(line)[0].name === project;
   const start = lines.findIndex((line, index) => index > section.start && index < section.end && isProject(line));
   if (start < 0) throw new Error(`Write ${JSON.stringify(values)} into the project "${project}" of factory.yml yourself: its lines have another shape.`);
   const next = lines.findIndex((line, index) => index > start && index < section.end && /^ {2}- /.test(line));
   const end = next < 0 ? section.end : next;
-  if (app) withAppValues(lines, start, end, app, values);
+  if (isInOneLine(lines[start])) lines[start] = `  - ${flow(withUnit(load(lines[start])[0], app, values))}`;
+  else if (app) withAppValues(lines, start, end, app, values);
   else for (const [key, value] of Object.entries(values)) withKey(lines, start, end, key, value);
   return lines.join("\n");
 };

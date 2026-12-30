@@ -1,0 +1,27 @@
+contract: 1
+kind: agent
+name: codex
+title: Codex
+
+command: codex
+npm: "@openai/codex"
+folder: .codex
+gates: [".codex/hooks.json", ".codex/config.toml"]
+# Shown as a step of the set-up, because the tool runs the hooks of a repository only after a person trusted them.
+trust: { title: Hooks in Codex, why: "Codex runs the guards of this repository only after you trust them", how: "Open Codex in this repository, type /hooks and trust the ones it lists." }
+traces: { command: codex, home: .codex, inside: [CODEX_SANDBOX, CODEX_THREAD_ID] }
+mention: "@codex"
+# Codex gives every agent the servers of the session, so a grant to a single agent has no effect in it.
+shares_connectors: true
+
+secrets:
+  - name: OPENAI_API_KEY
+    title: Key for the AI on the server
+    purpose: lets Codex work on the server
+    page: https://platform.openai.com/api-keys
+    how: Create a key for this repository and copy it. It is shown once.
+    env: CODEX_API_KEY
+
+install:
+  - 'npm install --silent --prefix "$RUNNER_TEMP/agent" @openai/codex'
+  - 'export PATH="$RUNNER_TEMP/agent/node_modules/.bin:$PATH"'

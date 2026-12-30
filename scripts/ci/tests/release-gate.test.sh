@@ -31,65 +31,65 @@ projects_of() {
 
 echo "release_units"
 
-assert_eq "an api source change releases ms-api" \
-  "ms-api" "$(projects_of code/ms/ms-api/src/main/kotlin/com/ms/api/api/A.kt)"
+assert_eq "an api source change releases sf-api" \
+  "sf-api" "$(projects_of code/sf/sf-api/src/main/kotlin/com/sf/api/api/A.kt)"
 
-assert_eq "an api manifest change releases ms-api" \
-  "ms-api" "$(projects_of k8s/ms/ms-api/deployment.yml)"
+assert_eq "an api manifest change releases sf-api" \
+  "sf-api" "$(projects_of k8s/sf/sf-api/deployment.yml)"
 
 assert_eq "an admin screen releases only the admin app" \
-  "ms-ui-admin" "$(projects_of code/ms/ms-ui/src/ui/admin/news/NewsPage.tsx)"
+  "sf-ui-admin" "$(projects_of code/sf/sf-ui/src/ui/admin/news/NewsPage.tsx)"
 
 assert_eq "an admin viewmodel releases only the admin app" \
-  "ms-ui-admin" "$(projects_of code/ms/ms-ui/src/common/ui/viewmodel/admin/NewsViewModel.ts)"
+  "sf-ui-admin" "$(projects_of code/sf/sf-ui/src/common/ui/viewmodel/admin/NewsViewModel.ts)"
 
 assert_eq "a shop viewmodel releases only the web app" \
-  "ms-ui-web" "$(projects_of code/ms/ms-ui/src/common/ui/viewmodel/web/CartViewModel.ts)"
+  "sf-ui-web" "$(projects_of code/sf/sf-ui/src/common/ui/viewmodel/web/CartViewModel.ts)"
 
 assert_eq "a web e2e test releases only the web app" \
-  "ms-ui-web" "$(projects_of code/ms/ms-ui/tests/e2e/web/cart.spec.ts)"
+  "sf-ui-web" "$(projects_of code/sf/sf-ui/tests/e2e/web/cart.spec.ts)"
 
 assert_eq "the platform web folder under common is not the web app" \
-  "ms-ui-admin ms-ui-web" "$(projects_of code/ms/ms-ui/src/common/core/cache/web/Cache.ts)"
+  "sf-ui-admin sf-ui-web" "$(projects_of code/sf/sf-ui/src/common/core/cache/web/Cache.ts)"
 
 assert_eq "shared ui code releases every ui app" \
-  "ms-ui-admin ms-ui-web" "$(projects_of code/ms/ms-ui/package.json)"
+  "sf-ui-admin sf-ui-web" "$(projects_of code/sf/sf-ui/package.json)"
 
 assert_eq "a ui manifest change releases that app" \
-  "ms-ui-web" "$(projects_of k8s/ms/ms-ui-web/deployment.yml)"
+  "sf-ui-web" "$(projects_of k8s/sf/sf-ui-web/deployment.yml)"
 
 assert_eq "api and ui changes come out api first" \
-  "ms-api ms-ui-web" "$(projects_of code/ms/ms-ui/src/ui/web/Footer.tsx code/ms/ms-api/pom.xml)"
+  "sf-api sf-ui-web" "$(projects_of code/sf/sf-ui/src/ui/web/Footer.tsx code/sf/sf-api/pom.xml)"
 
-assert_eq "a mobile change releases ms-mobile" \
-  "ms-mobile" "$(projects_of code/ms/ms-mobile/app/index.tsx)"
+assert_eq "a mobile change releases sf-mobile" \
+  "sf-mobile" "$(projects_of code/sf/sf-mobile/app/index.tsx)"
 
-assert_eq "shared common code releases every ui app and ms-mobile" \
-  "ms-ui-admin ms-ui-web ms-mobile" "$(projects_of code/ms/ms-ui/src/common/core/lang/LocalDate.ts)"
+assert_eq "shared common code releases every ui app and sf-mobile" \
+  "sf-ui-admin sf-ui-web sf-mobile" "$(projects_of code/sf/sf-ui/src/common/core/lang/LocalDate.ts)"
 
-assert_eq "a mobile viewmodel releases only ms-mobile" \
-  "ms-mobile" "$(projects_of code/ms/ms-ui/src/common/ui/viewmodel/mobile/statistics/StatisticsViewModel.ts)"
+assert_eq "a mobile viewmodel releases only sf-mobile" \
+  "sf-mobile" "$(projects_of code/sf/sf-ui/src/common/ui/viewmodel/mobile/statistics/StatisticsViewModel.ts)"
 
-assert_eq "the problem report viewmodel releases the web app and ms-mobile" \
-  "ms-ui-admin ms-ui-web ms-mobile" "$(projects_of code/ms/ms-ui/src/common/ui/viewmodel/problemreport/ReportProblemViewModel.ts)"
+assert_eq "the problem report viewmodel releases the web app and sf-mobile" \
+  "sf-ui-admin sf-ui-web sf-mobile" "$(projects_of code/sf/sf-ui/src/common/ui/viewmodel/problemreport/ReportProblemViewModel.ts)"
 
-assert_eq "an admin viewmodel does not release ms-mobile" \
-  "ms-ui-admin" "$(projects_of code/ms/ms-ui/src/common/ui/viewmodel/admin/NewsViewModel.ts)"
+assert_eq "an admin viewmodel does not release sf-mobile" \
+  "sf-ui-admin" "$(projects_of code/sf/sf-ui/src/common/ui/viewmodel/admin/NewsViewModel.ts)"
 
-assert_eq "a web-only ui file does not release ms-mobile" \
-  "ms-ui-admin ms-ui-web" "$(projects_of code/ms/ms-ui/package.json)"
+assert_eq "a web-only ui file does not release sf-mobile" \
+  "sf-ui-admin sf-ui-web" "$(projects_of code/sf/sf-ui/package.json)"
 
 assert_eq "api and mobile changes come out api first" \
-  "ms-api ms-mobile" "$(projects_of code/ms/ms-mobile/app/index.tsx code/ms/ms-api/pom.xml)"
+  "sf-api sf-mobile" "$(projects_of code/sf/sf-mobile/app/index.tsx code/sf/sf-api/pom.xml)"
 
 assert_eq "the shared ingress releases nothing" \
-  "" "$(projects_of k8s/ms/ms-ingress.yml)"
+  "" "$(projects_of k8s/sf/sf-ingress.yml)"
 
 assert_eq "docs and tooling release nothing" \
   "" "$(projects_of doc/agent-team/README.md .github/workflows/claude.yml CLAUDE.md)"
 
 assert_eq "the same project is listed once" \
-  "ms-api" "$(projects_of code/ms/ms-api/a.kt code/ms/ms-api/b.kt)"
+  "sf-api" "$(projects_of code/sf/sf-api/a.kt code/sf/sf-api/b.kt)"
 
 echo
 echo "bump_level"
@@ -98,12 +98,12 @@ bump_of() {
   printf '%s\n' "$@" | bump_level
 }
 
-assert_eq "fixes alone bump patch" "patch" "$(bump_of 'fix(ms-api): a' 'test(ms-api): b')"
-assert_eq "any feat bumps minor" "minor" "$(bump_of 'fix(ms-api): a' 'feat(ms-ui-web): b')"
-assert_eq "a breaking marker bumps major" "major" "$(bump_of 'feat(ms-api)!: change auth flow')"
+assert_eq "fixes alone bump patch" "patch" "$(bump_of 'fix(sf-api): a' 'test(sf-api): b')"
+assert_eq "any feat bumps minor" "minor" "$(bump_of 'fix(sf-api): a' 'feat(sf-ui-web): b')"
+assert_eq "a breaking marker bumps major" "major" "$(bump_of 'feat(sf-api)!: change auth flow')"
 assert_eq "a breaking marker without scope bumps major" "major" "$(bump_of 'refactor!: drop v1')"
-assert_eq "a BREAKING CHANGE footer bumps major" "major" "$(bump_of 'fix(ms-api): a' 'BREAKING CHANGE: field removed')"
-assert_eq "feat inside a description is not a feature" "patch" "$(bump_of 'fix(ms-ui-web): restore feat flag')"
+assert_eq "a BREAKING CHANGE footer bumps major" "major" "$(bump_of 'fix(sf-api): a' 'BREAKING CHANGE: field removed')"
+assert_eq "feat inside a description is not a feature" "patch" "$(bump_of 'fix(sf-ui-web): restore feat flag')"
 assert_eq "no commits bump patch" "patch" "$(bump_of '')"
 
 echo
@@ -119,7 +119,7 @@ assert_eq "a body without the manual steps section blocks the release" "$missing
 something')"
 
 assert_eq "a renamed manual steps heading blocks the release" "$missing_section" "$(steps_of '## Things to do
-- [ ] add MS_MAIL_KEY to ms-api-secret')"
+- [ ] add SF_MAIL_KEY to sf-api-secret')"
 
 assert_eq "an empty body blocks the release" "$missing_section" "$(steps_of '')"
 
@@ -130,12 +130,12 @@ None
 ## Deploy plan')"
 
 assert_eq "a ticked box passes" "" "$(steps_of '## Manual steps
-- [x] add MS_MAIL_KEY to ms-api-secret
+- [x] add SF_MAIL_KEY to sf-api-secret
 ## Deploy plan')"
 
-assert_eq "an unticked box is reported" "- [ ] add MS_MAIL_KEY to ms-api-secret" "$(steps_of '## Manual steps
+assert_eq "an unticked box is reported" "- [ ] add SF_MAIL_KEY to sf-api-secret" "$(steps_of '## Manual steps
 - [x] done step
-- [ ] add MS_MAIL_KEY to ms-api-secret
+- [ ] add SF_MAIL_KEY to sf-api-secret
 
 ## Deploy plan
 - [ ] not a manual step')"
@@ -152,7 +152,7 @@ assert_eq "a dependabot body without the manual steps section passes" "" "$(step
 assert_eq "a dependabot body with an unticked box still blocks" "- [ ] run npx expo install --fix" "$(steps_of '## Manual steps
 - [ ] run npx expo install --fix' 'dependabot[bot]')"
 
-assert_eq "another bot without the manual steps section blocks the release" "$missing_section" "$(steps_of 'Bumps poi.' 'ms-release-bot[bot]')"
+assert_eq "another bot without the manual steps section blocks the release" "$missing_section" "$(steps_of 'Bumps poi.' 'sf-release-bot[bot]')"
 
 waiver_of() {
   printf '%s' "$1" | waives_red_proof
@@ -261,10 +261,10 @@ echo
 echo "required_checks"
 
 assert_eq "a code change requires the test and arch gates" "tests-passed arch-check-passed" \
-  "$(printf '%s\n' code/ms/ms-api/src/main/kotlin/A.kt k8s/x.yml | required_checks)"
+  "$(printf '%s\n' code/sf/sf-api/src/main/kotlin/A.kt k8s/x.yml | required_checks)"
 
 assert_eq "a change outside code requires no gate" "" \
-  "$(printf '%s\n' k8s/ms/ms-api/deployment.yml .github/workflows/x.yml | required_checks)"
+  "$(printf '%s\n' k8s/sf/sf-api/deployment.yml .github/workflows/x.yml | required_checks)"
 
 assert_eq "a path that only contains code/ deeper down requires no gate" "" \
   "$(printf '%s\n' doc/code/notes.md | required_checks)"
@@ -283,7 +283,7 @@ assert_eq "an approval on an older commit does not count" "no" "$(approval_of '[
   {"user":{"login":"octo"},"state":"APPROVED","commit_id":"old1"}]' head1)"
 
 assert_eq "someone else's approval does not count" "no" "$(approval_of '[
-  {"user":{"login":"ms-release-bot[bot]"},"state":"APPROVED","commit_id":"head1"}]' head1)"
+  {"user":{"login":"sf-release-bot[bot]"},"state":"APPROVED","commit_id":"head1"}]' head1)"
 
 assert_eq "a later request for changes withdraws the approval" "no" "$(approval_of '[
   {"user":{"login":"octo"},"state":"APPROVED","commit_id":"head1"},
@@ -322,17 +322,17 @@ request_scope() {
   printf '%s\n' "$@" | out_of_scope_paths agent/request-41
 }
 
-for path in code/ms/ms-api/src/main/kotlin/A.kt code/ms/ms-ui/src/ui/web/A.tsx \
-  code/ms/ms-mobile/app/a.tsx doc/superpowers/specs/a.md; do
+for path in code/sf/sf-api/src/main/kotlin/A.kt code/sf/sf-ui/src/ui/web/A.tsx \
+  code/sf/sf-mobile/app/a.tsx doc/superpowers/specs/a.md; do
   assert_eq "a request may change ${path}" "" "$(request_scope "$path")"
 done
 
-for path in .github/workflows/a.yml scripts/ci/a.sh k8s/ms/api/a.yml .claude/agents/a.md \
+for path in .github/workflows/a.yml scripts/ci/a.sh k8s/sf/api/a.yml .claude/agents/a.md \
   code/other/app/a.ts Makefile CLAUDE.md doc/agent-team/decision-rules.md \
-  code/ms/ms-ui/Makefile code/ms/ms-ui/eslint.config.js code/ms/ms-ui/scripts/test-changed.mjs \
-  code/ms/ms-mobile/scripts/ota-precheck.sh code/ms/ms-api/CLAUDE.md code/ms/ms-api/Dockerfile \
-  code/ms/ms-ui/.npmrc code/ms/ms-api/../../../k8s/a.yml \
-  code/ms/ms-api/src/test/kotlin/com/ms/api/test/arch/ArchitectureTest.kt; do
+  code/sf/sf-ui/Makefile code/sf/sf-ui/eslint.config.js code/sf/sf-ui/scripts/test-changed.mjs \
+  code/sf/sf-mobile/scripts/ota-precheck.sh code/sf/sf-api/CLAUDE.md code/sf/sf-api/Dockerfile \
+  code/sf/sf-ui/.npmrc code/sf/sf-api/../../../k8s/a.yml \
+  code/sf/sf-api/src/test/kotlin/com/sf/api/test/arch/ArchitectureTest.kt; do
   assert_eq "a request may not change ${path}" "$path" "$(request_scope "$path")"
 done
 
@@ -369,11 +369,11 @@ assert_eq "a PR the owner merged is released without an approval" "merged" \
 assert_eq "a merged PR whose branch repository is gone is not released" "no" \
   "$(authorization_of "$(pr_json closed true octo main "")" '[]')"
 assert_eq "a PR someone else merged is not released" "no" \
-  "$(authorization_of "$(pr_json closed true "ms-release-bot[bot]" main "$same_repo")" "$(owner_review head1)")"
+  "$(authorization_of "$(pr_json closed true "sf-release-bot[bot]" main "$same_repo")" "$(owner_review head1)")"
 assert_eq "a PR closed without a merge is not released" "no" \
   "$(authorization_of "$(pr_json closed false "" main "$same_repo")" "$(owner_review head1)")"
 assert_eq "a merge into another branch is not released" "no" \
-  "$(authorization_of "$(pr_json closed true octo release-ms-api "$same_repo")" '[]')"
+  "$(authorization_of "$(pr_json closed true octo release-sf-api "$same_repo")" '[]')"
 assert_eq "a fork PR is not released" "no" \
   "$(authorization_of "$(pr_json closed true octo main someone/monorepo)" '[]')"
 
@@ -388,17 +388,17 @@ fixture_commit() {
   git -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m "$1"
 }
 fixture_commit "base"
-git update-ref refs/remotes/origin/release-ms-ui-web HEAD
+git update-ref refs/remotes/origin/release-sf-ui-web HEAD
 fixture_commit "the merge"
 merge_sha="$(git rev-parse HEAD)"
-git update-ref refs/remotes/origin/release-ms-api HEAD
+git update-ref refs/remotes/origin/release-sf-api HEAD
 
-assert_eq "a project whose release branch holds the merge is dropped" "ms-ui-web" \
-  "$(echo "ms-api ms-ui-web" | unreleased_units "$merge_sha")"
-assert_eq "a project with no release branch yet is kept" "ms-mobile" \
-  "$(echo "ms-mobile" | unreleased_units "$merge_sha")"
+assert_eq "a project whose release branch holds the merge is dropped" "sf-ui-web" \
+  "$(echo "sf-api sf-ui-web" | unreleased_units "$merge_sha")"
+assert_eq "a project with no release branch yet is kept" "sf-mobile" \
+  "$(echo "sf-mobile" | unreleased_units "$merge_sha")"
 assert_eq "nothing is left once every release branch holds the merge" "" \
-  "$(echo "ms-api" | unreleased_units "$merge_sha")"
+  "$(echo "sf-api" | unreleased_units "$merge_sha")"
 
 echo
 echo "riding_pull_requests"
@@ -409,18 +409,18 @@ change() {
   git add -A
   fixture_commit "$2"
 }
-git update-ref refs/remotes/origin/release-ms-api HEAD
-change code/ms/ms-api/src/a.kt "feat(ms-api): one (#41)"
-change code/ms/ms-mobile/x.ts "feat(ms-mobile): other project (#42)"
-change code/ms/ms-api/src/b.kt "Merge pull request #43 from a/b"
-change code/ms/ms-api/src/c.kt "fix(ms-api): pushed without a pull request"
-change code/ms/ms-api/src/a.kt "fix(ms-api): again (#41)"
+git update-ref refs/remotes/origin/release-sf-api HEAD
+change code/sf/sf-api/src/a.kt "feat(sf-api): one (#41)"
+change code/sf/sf-mobile/x.ts "feat(sf-mobile): other project (#42)"
+change code/sf/sf-api/src/b.kt "Merge pull request #43 from a/b"
+change code/sf/sf-api/src/c.kt "fix(sf-api): pushed without a pull request"
+change code/sf/sf-api/src/a.kt "fix(sf-api): again (#41)"
 assert_eq "unreleased pull requests of the same app are named once" "41
-43" "$(echo "ms-api" | riding_pull_requests HEAD)"
+43" "$(echo "sf-api" | riding_pull_requests HEAD)"
 assert_eq "nothing rides along with a released commit" "" \
-  "$(echo "ms-api" | riding_pull_requests refs/remotes/origin/release-ms-api)"
+  "$(echo "sf-api" | riding_pull_requests refs/remotes/origin/release-sf-api)"
 assert_eq "a project with no release branch yet has no history to judge" "" \
-  "$(echo "ms-mobile" | riding_pull_requests HEAD)"
+  "$(echo "sf-mobile" | riding_pull_requests HEAD)"
 
 echo
 echo "passed: ${pass_count}  failed: ${fail_count}"

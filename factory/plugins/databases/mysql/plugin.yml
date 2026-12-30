@@ -1,0 +1,15 @@
+contract: 1
+kind: database
+name: mysql
+title: MySQL or MariaDB
+help: "when your company runs one already"
+
+address:
+  example: "mysql://user:password@host:3306/shop"
+  how: "Give it an empty database of its own. Add ?tls=true when the server asks for TLS."
+
+test_service:
+  image: mysql:9
+  alias: mysql
+  variables: { MYSQL_ROOT_PASSWORD: test, MYSQL_DATABASE: test }
+  address: "mysql://root:test@mysql:3306/test"

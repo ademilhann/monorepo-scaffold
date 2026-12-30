@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 type memoryKeys map[string]string

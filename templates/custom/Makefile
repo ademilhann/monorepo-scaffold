@@ -33,4 +33,4 @@ audit: ## Look for known vulnerabilities in the dependencies
 before-commit: arch-check test-unit ## Run everything a commit has to pass
 
 docker-build: ## Build the image
-	docker build -t ms-custom:dev .
+	docker build -t sf-custom:dev .

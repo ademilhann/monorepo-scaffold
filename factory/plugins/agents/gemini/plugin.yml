@@ -1,0 +1,25 @@
+contract: 1
+kind: agent
+name: gemini
+title: Gemini CLI
+
+command: gemini
+npm: "@google/gemini-cli"
+folder: .gemini
+gates: [".gemini/settings.json"]
+traces: { command: gemini, home: .gemini, inside: [GEMINI_CLI] }
+light_model: flash
+trims_history: true
+mention: "@gemini"
+
+secrets:
+  - name: GEMINI_API_KEY
+    title: Key for the AI on the server
+    purpose: lets Gemini CLI work on the server
+    page: https://aistudio.google.com/apikey
+    how: Create a key and copy it. The free tier is small, so a key with billing is the safer choice for the server.
+    env: GEMINI_API_KEY
+
+install:
+  - 'npm install --silent --prefix "$RUNNER_TEMP/agent" @google/gemini-cli'
+  - 'export PATH="$RUNNER_TEMP/agent/node_modules/.bin:$PATH"'

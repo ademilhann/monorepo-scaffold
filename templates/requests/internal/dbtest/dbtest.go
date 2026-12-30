@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"sf-requests/internal/database"
 )
 
 const addressVariable = "TEST_DATABASE_URL"
@@ -19,9 +21,12 @@ func FreshDatabase(t *testing.T) string {
 	if server == "" {
 		t.Fatal(addressVariable + " is empty, run the tests with make test")
 	}
+	if strings.HasPrefix(server, string(database.SQLite)) {
+		return "sqlite:" + filepath.Join(t.TempDir(), "portal.db")
+	}
 	name := fmt.Sprintf("request_portal_test_%d", time.Now().UnixNano())
 	run(t, server, "create database "+name)
-	t.Cleanup(func() { run(t, server, "drop database "+name+" with (force)") })
+	t.Cleanup(func() { run(t, server, "drop database "+name) })
 	address, err := url.Parse(server)
 	if err != nil {
 		t.Fatal(err)
@@ -32,13 +37,15 @@ func FreshDatabase(t *testing.T) string {
 
 func run(t *testing.T, address, statement string) {
 	t.Helper()
-	ctx := context.Background()
-	connection, err := pgx.Connect(ctx, address)
+	db, err := database.Open(address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer connection.Close(ctx)
-	if _, err := connection.Exec(ctx, statement); err != nil {
+	defer db.Close()
+	if db.Kind == database.Postgres && strings.HasPrefix(statement, "drop") {
+		statement += " with (force)"
+	}
+	if _, err := db.Exec(context.Background(), statement); err != nil {
 		t.Fatal(err)
 	}
 }

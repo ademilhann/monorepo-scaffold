@@ -18,7 +18,7 @@ a planner can turn into tests. You do **not** design the solution and you do **n
 ## What to establish
 - **Goal**: one or two sentences in business terms.
 - **Who**: every role affected, and what each one sees.
-- **Where**: which apps. When a feature exists on web and mobile is not mentioned, that is a question.
+- **Where**: which apps. <!-- only: stack.expo -->When a feature exists on web and mobile is not mentioned, that is a question.<!-- /only -->
 - **Data**: what is created, changed or removed, and what happens to existing rows.
 - **Existing alternative**: what already meets the need today, and what it does not cover.
 - **What is lost**: everything the change removes, hides or makes worse for anyone.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"ms-ai/internal/request"
+	"sf-ai/internal/request"
 )
 
 const (
@@ -35,8 +35,8 @@ type Claude struct {
 	client *http.Client
 }
 
-func NewClaude(key, model string) Claude {
-	return Claude{key: key, model: model, url: claudeAPI, client: &http.Client{Timeout: answerTimeout}}
+func NewClaude(url, key, model string) Claude {
+	return Claude{key: key, model: model, url: strings.TrimRight(url, "/"), client: &http.Client{Timeout: answerTimeout}}
 }
 
 type claudeMessage struct {

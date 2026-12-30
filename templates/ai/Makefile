@@ -43,4 +43,4 @@ before-commit: arch-check test-unit ## Run everything a commit has to pass
 	go vet ./...
 
 docker-build: ## Build the image
-	docker build -t ms-ai:dev .
+	docker build -t sf-ai:dev .

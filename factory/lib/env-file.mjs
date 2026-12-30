@@ -1,7 +1,10 @@
+import { homedir } from "node:os";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const OWNER_ONLY = 0o600;
 const PAIR = /^([A-Za-z_]\w*)=(.*)$/;
+
+export const homePath = (answer) => answer.replace(/^~(?=\/)/, homedir());
 
 const unquoted = (value) => value.replace(/^(["'])(.*)\1$/, "$2");
 

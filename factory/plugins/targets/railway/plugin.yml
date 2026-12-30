@@ -1,0 +1,14 @@
+contract: 1
+kind: target
+name: railway
+title: Railway
+
+settings:
+  environment_id: { required: true }
+
+secrets:
+  - name: RAILWAY_TOKEN
+    title: Railway token
+    purpose: Railway project token of the production environment
+    page: https://railway.com/dashboard
+    how: Open the project, then Settings, Tokens. Choose the production environment and press Create.

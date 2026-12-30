@@ -294,8 +294,8 @@ describe("the bars of the metrics", () => {
 });
 
 it("puts the waiting count in front of the title", () => {
-  expect(titleWith(0)).toBe("MS Requests");
-  expect(titleWith(2)).toBe("(2) MS Requests");
+  expect(titleWith(0)).toBe("SF Requests");
+  expect(titleWith(2)).toBe("(2) SF Requests");
 });
 
 it("describes a marked place in words", () => {

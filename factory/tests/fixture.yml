@@ -1,26 +1,26 @@
 version: 1
-product: { name: ms, title: SF Scaffold, package: com.ms }
-repository: { owner: octo, name: ms, default_branch: main, approvers: [octo] }
-agents: { tools: [claude, codex, cursor], ci_runner: claude, bot_login: ms-bot, superpowers: true }
+product: { name: sf, title: SF Scaffold, package: com.sf }
+repository: { owner: octo, name: sf, default_branch: main, approvers: [octo] }
+agents: { tools: [claude, codex, cursor, gemini], ci_runner: claude, bot_login: sf-bot, skill_packs: [superpowers, frontend_design, chrome_devtools] }
 registry: { provider: ghcr }
 targets:
-  cluster: { provider: kubernetes, auth: digitalocean, cluster: ms-k8s, namespace: default, domain: ms.example }
+  cluster: { provider: kubernetes, auth: digitalocean, cluster: sf-k8s, namespace: default, domain: sf.example }
   rail: { provider: railway, environment_id: env-1 }
-  cool: { provider: coolify, url: "https://coolify.ms.example" }
+  cool: { provider: coolify, url: "https://coolify.sf.example" }
 projects:
-  - { name: ms-api, stack: kotlin, path: code/ms/ms-api, critical: ["*/modules/order/*", "*/modules/cart/*"], target: cluster, url: "https://api.ms.example" }
-  - { name: ms-worker, stack: go, path: code/ms/ms-worker, target: rail, service_id: svc-1, url: "https://worker.ms.example" }
-  - { name: ms-hooks, stack: node, path: code/ms/ms-hooks, target: cool, service_id: app-1, url: "https://hooks.ms.example" }
-  - { name: ms-tools, stack: python, path: code/ms/ms-tools, target: cluster, url: "https://tools.ms.example" }
-  - name: ms-ui
+  - { name: sf-api, stack: kotlin, path: code/sf/sf-api, critical: ["*/modules/order/*", "*/modules/cart/*"], target: cluster, url: "https://api.sf.example" }
+  - { name: sf-worker, stack: go, path: code/sf/sf-worker, target: rail, service_id: svc-1, url: "https://worker.sf.example" }
+  - { name: sf-hooks, stack: node, path: code/sf/sf-hooks, target: cool, service_id: app-1, url: "https://hooks.sf.example" }
+  - { name: sf-tools, stack: python, path: code/sf/sf-tools, target: cluster, url: "https://tools.sf.example" }
+  - name: sf-ui
     stack: react
-    path: code/ms/ms-ui
+    path: code/sf/sf-ui
     critical: ["src/*/cart/*", "src/*/order/*"]
     target: cluster
     apps:
-      - { key: admin, url: "https://admin.ms.example" }
-      - { key: web, url: "https://web.ms.example" }
-  - { name: ms-mobile, stack: expo, path: code/ms/ms-mobile, critical: ["*/cart/*", "*/order/*"], shares_with: ms-ui }
+      - { key: admin, url: "https://admin.sf.example" }
+      - { key: web, url: "https://web.sf.example" }
+  - { name: sf-mobile, stack: expo, path: code/sf/sf-mobile, critical: ["*/cart/*", "*/order/*"], shares_with: sf-ui }
 
 ci:
   runners:
@@ -41,11 +41,11 @@ ci:
 
   branches:
     # Branches coding agents may push. CI repairs a failing pull request only on one of these.
-    agent_prefixes: [claude/, codex/, cursor/, agent/]
+    agent_prefixes: [claude/, codex/, cursor/, gemini/, agent/]
     # Branches that carry a business user's request. They may only change product code.
     request_prefix: agent/request-
     release_prefix: release-
-    allowed_pattern: '^(main|release-.+|(claude|codex|cursor|agent|dependabot)/.+|(feat|fix|chore|docs|refactor|ci|test)/.+)$'
+    allowed_pattern: '^(main|release-.+|(claude|codex|cursor|gemini|agent|dependabot)/.+|(feat|fix|chore|docs|refactor|ci|test)/.+)$'
 
   labels:
     agent_ready: agent-ready
@@ -88,7 +88,10 @@ ci:
       - ".mcp.json"
       - ".claude/settings*.json"
       - ".codex/hooks.json"
+      - ".codex/config.toml"
       - ".cursor/hooks.json"
+      - ".cursor/mcp.json"
+      - ".gemini/settings.json"
       - "Makefile"
       - "make/*"
       - "*/Makefile"
@@ -108,10 +111,10 @@ ci:
   flows:
     # End to end flows across projects: a make target that starts what it needs and drives a browser.
     # They run before the merge of a risky pull request that touches one of the paths.
-    project: ms-ui
+    project: sf-ui
     target: test-e2e-flows
     timeout_minutes: 15
-    paths: ["code/ms/ms-api/src/main/*", "code/ms/ms-api/pom.xml", "code/ms/ms-api/Makefile", "code/ms/ms-api/src/test/*/testcontainers/*", "code/ms/ms-ui/src/common/*", "code/ms/ms-ui/src/ui/admin/*", "code/ms/ms-ui/src/ui/web/*", "code/ms/ms-ui/Makefile", "code/ms/ms-ui/index.html", "code/ms/ms-ui/package*.json", "code/ms/ms-ui/tests/e2e/flows/*"]
+    paths: ["code/sf/sf-api/src/main/*", "code/sf/sf-api/pom.xml", "code/sf/sf-api/Makefile", "code/sf/sf-api/src/test/*/testcontainers/*", "code/sf/sf-ui/src/common/*", "code/sf/sf-ui/src/ui/admin/*", "code/sf/sf-ui/src/ui/web/*", "code/sf/sf-ui/Makefile", "code/sf/sf-ui/index.html", "code/sf/sf-ui/package*.json", "code/sf/sf-ui/tests/e2e/flows/*"]
     no_behaviour: ["*.md", "*.css", "*.scss", "*.svg", "*.png", "*.jpg", "*.jpeg", "*.webp", "*.ico"]
 
   release:
@@ -167,6 +170,7 @@ ci:
       - ".claude/*"
       - ".codex/*"
       - ".cursor/*"
+      - ".gemini/*"
       - ".agents/*"
       - ".githooks/*"
       - "Makefile"

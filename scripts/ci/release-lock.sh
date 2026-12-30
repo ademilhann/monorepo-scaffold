@@ -2,6 +2,8 @@
 
 set -uo pipefail
 
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/windows.sh"
+
 CLOSING_KEYWORD='(close[sd]?|fix(e[sd])?|resolve[sd]?)'
 
 marker() {

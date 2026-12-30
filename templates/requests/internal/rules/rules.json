@@ -2,57 +2,57 @@
   "source": "Generated from factory.yml by \"make factory-sync\". Do not edit.",
   "repository": {
     "owner": "owner",
-    "name": "ms",
+    "name": "sf",
     "branch": "main",
     "approvers": [
       "owner"
     ]
   },
   "rules": {
-    "product": "MS",
+    "product": "SF",
     "about": "Says hello.",
     "branchPrefix": "agent/request-",
     "manualStepsHeading": "Manual steps",
     "longestHeader": 72,
     "projects": [
       {
-        "name": "ms-api",
+        "name": "sf-api",
         "title": "Kotlin / Spring Boot API",
-        "path": "code/ms/ms-api",
+        "path": "code/sf/sf-api",
         "stack": "kotlin"
       },
       {
-        "name": "ms-ui",
+        "name": "sf-ui",
         "title": "React UI with a shared kernel and any number of apps",
-        "path": "code/ms/ms-ui",
+        "path": "code/sf/sf-ui",
         "stack": "react"
       },
       {
-        "name": "ms-mobile",
+        "name": "sf-mobile",
         "title": "Expo / React Native app",
-        "path": "code/ms/ms-mobile",
+        "path": "code/sf/sf-mobile",
         "stack": "expo"
       }
     ],
     "scopes": [
       {
-        "name": "ms-api",
+        "name": "sf-api",
         "hasScreen": false
       },
       {
-        "name": "ms-ui",
+        "name": "sf-ui",
         "hasScreen": true
       },
       {
-        "name": "ms-ui-web",
+        "name": "sf-ui-web",
         "hasScreen": true
       },
       {
-        "name": "ms-ui-admin",
+        "name": "sf-ui-admin",
         "hasScreen": true
       },
       {
-        "name": "ms-mobile",
+        "name": "sf-mobile",
         "hasScreen": true
       },
       {
@@ -61,27 +61,27 @@
       }
     ],
     "openPaths": [
-      "code/ms/ms-api/src/*",
-      "code/ms/ms-api/app/*",
-      "code/ms/ms-api/assets/*",
-      "code/ms/ms-api/tests/*",
-      "code/ms/ms-api/internal/*",
-      "code/ms/ms-api/ui/src/*",
-      "code/ms/ms-api/ui/tests/*",
-      "code/ms/ms-ui/src/*",
-      "code/ms/ms-ui/app/*",
-      "code/ms/ms-ui/assets/*",
-      "code/ms/ms-ui/tests/*",
-      "code/ms/ms-ui/internal/*",
-      "code/ms/ms-ui/ui/src/*",
-      "code/ms/ms-ui/ui/tests/*",
-      "code/ms/ms-mobile/src/*",
-      "code/ms/ms-mobile/app/*",
-      "code/ms/ms-mobile/assets/*",
-      "code/ms/ms-mobile/tests/*",
-      "code/ms/ms-mobile/internal/*",
-      "code/ms/ms-mobile/ui/src/*",
-      "code/ms/ms-mobile/ui/tests/*",
+      "code/sf/sf-api/src/*",
+      "code/sf/sf-api/app/*",
+      "code/sf/sf-api/assets/*",
+      "code/sf/sf-api/tests/*",
+      "code/sf/sf-api/internal/*",
+      "code/sf/sf-api/ui/src/*",
+      "code/sf/sf-api/ui/tests/*",
+      "code/sf/sf-ui/src/*",
+      "code/sf/sf-ui/app/*",
+      "code/sf/sf-ui/assets/*",
+      "code/sf/sf-ui/tests/*",
+      "code/sf/sf-ui/internal/*",
+      "code/sf/sf-ui/ui/src/*",
+      "code/sf/sf-ui/ui/tests/*",
+      "code/sf/sf-mobile/src/*",
+      "code/sf/sf-mobile/app/*",
+      "code/sf/sf-mobile/assets/*",
+      "code/sf/sf-mobile/tests/*",
+      "code/sf/sf-mobile/internal/*",
+      "code/sf/sf-mobile/ui/src/*",
+      "code/sf/sf-mobile/ui/tests/*",
       "doc/superpowers/*"
     ],
     "closedPaths": [

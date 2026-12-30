@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"ms-requests/internal/account"
-	"ms-requests/internal/push"
-	"ms-requests/internal/request"
-	"ms-requests/internal/store"
-	"ms-requests/internal/web"
+	"sf-requests/internal/account"
+	"sf-requests/internal/push"
+	"sf-requests/internal/request"
+	"sf-requests/internal/store"
+	"sf-requests/internal/web"
 )
 
 const (

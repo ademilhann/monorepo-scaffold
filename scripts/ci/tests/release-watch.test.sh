@@ -29,23 +29,23 @@ reset() {
   : > "$calls"
   : > "$unreachable"
   WATCH_ATTEMPTS=4 WATCH_RETRY_DELAY=0
-  printf '%s=ok\n' ms-api ms-worker ms-hooks ms-tools ms-ui-admin ms-ui-web > "$baseline_file"
+  printf '%s=ok\n' sf-api sf-worker sf-hooks sf-tools sf-ui-admin sf-ui-web > "$baseline_file"
 }
 
 calls_to() {
   grep -c "^$1" "$calls"
 }
 
-web="https://web.ms.example/version.json"
-api="https://api.ms.example/_monitoring/ready"
+web="https://web.sf.example/version.json"
+api="https://api.sf.example/_monitoring/ready"
 
 reset
-assert_eq "every app with an address is checked" "ms-api=ok ms-worker=ok ms-hooks=ok ms-tools=ok ms-ui-admin=ok ms-ui-web=ok" \
+assert_eq "every app with an address is checked" "sf-api=ok sf-worker=ok sf-hooks=ok sf-tools=ok sf-ui-admin=ok sf-ui-web=ok" \
   "$(baseline 2> /dev/null | xargs)"
 
 reset
 echo "$web" > "$unreachable"
-assert_eq "an app that is already broken is noted" "ms-ui-web=fail" "$(baseline 2> /dev/null | grep web)"
+assert_eq "an app that is already broken is noted" "sf-ui-web=fail" "$(baseline 2> /dev/null | grep web)"
 assert_eq "it is tried three times first" "3" "$(calls_to "$web")"
 
 reset
@@ -57,12 +57,12 @@ reset
 echo "$web" > "$unreachable"
 output="$(watch_release "$baseline_file" 2> /dev/null)"
 assert_eq "an app that never answers fails the release" "1" "$?"
-assert_eq "the broken app is named" "ms-ui-web" "$output"
+assert_eq "the broken app is named" "sf-ui-web" "$output"
 assert_eq "every attempt is used first" "4" "$(calls_to "$api")"
 
 reset
 echo "$web" > "$unreachable"
-sed -i.bak 's/ms-ui-web=ok/ms-ui-web=fail/' "$baseline_file"
+sed -i.bak 's/sf-ui-web=ok/sf-ui-web=fail/' "$baseline_file"
 watch_release "$baseline_file" > /dev/null 2>&1
 assert_eq "an app that was broken before is not held against the release" "0" "$?"
 

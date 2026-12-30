@@ -19,7 +19,7 @@ export function Header({ user, path, onSignOut }: { user: User; path: string; on
     <header className={tabs.some((tab) => tab.path === here) ? "top" : "top inside"}>
       <Link to="/" className="brand">
         <img src="/icon.svg" alt="" width="30" height="30" />
-        MS Requests
+        SF Requests
       </Link>
       <nav aria-label="Pages">
         {tabs.map((tab) => (

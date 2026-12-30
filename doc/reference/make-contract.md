@@ -8,13 +8,13 @@ The factory knows nothing about Maven, npm or Go. It calls these targets in the 
 |--------|---------|-----------|
 | `help` | list the targets; the default | you |
 | `install` | install the locked dependencies | setup in CI, `make install` |
-| `dev` | start it, on `PORT`; for a UI project the app in `APP` | `make dev-<unit>` |
+| `dev` | start it, on `PORT`; for a UI project the app in `APP` | `make dev-<unit>`, `make try-<unit>` |
 | `build` | build it | you |
 | `arch-check` | fail when a dependency points the wrong way | commit hook, `arch-check-passed` |
 | `test-unit` | run the fast tests | `tests-passed` |
 | `test` | run every test | risky pull requests, the release |
 | `before-commit` | everything a commit has to pass | you, the verifier, the mobile workflow |
-| `audit` | report known vulnerabilities | the `check-deps` skill |
+| `audit` | report known vulnerabilities | the `check-dependencies` skill |
 
 Optional:
 
@@ -30,4 +30,4 @@ The image listens on 8080 as a numeric user that is not root and answers the pat
 
 ---
 
-[Previous: factory.yml](factory-yml.md) · [All documents](../README.md) · [Next: Workflows](workflows.md)
+[Previous: Defaults and alternatives](choices.md) · [All documents](../README.md) · [Next: Plugin contract](plugin-contract.md)

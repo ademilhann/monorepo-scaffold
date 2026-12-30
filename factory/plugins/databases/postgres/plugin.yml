@@ -1,0 +1,16 @@
+contract: 1
+kind: database
+name: postgres
+title: Postgres
+help: "the usual choice, a server of its own or one of your cloud"
+
+address:
+  example: "postgres://user:password@host:5432/shop"
+  how: The user has to be able to create a schema or tables in it.
+
+# What a job of GitLab starts next to the tests. On a machine and on GitHub the tests start it themselves.
+test_service:
+  image: postgres:18-alpine
+  alias: postgres
+  variables: { POSTGRES_PASSWORD: test }
+  address: "postgres://postgres:test@postgres:5432/postgres"

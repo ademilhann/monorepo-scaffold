@@ -1,0 +1,19 @@
+contract: 1
+kind: registry
+name: ghcr
+title: GitHub Container Registry (nothing to set up)
+
+settings:
+  image_prefix: { default: "ghcr.io/{owner}/{name}" }
+
+secrets:
+  - name: REGISTRY_USERNAME
+    title: Registry user
+    purpose: account that pushes images
+    only_on_machine: true
+  - name: REGISTRY_PASSWORD
+    title: Registry password
+    purpose: token of that account (write:packages for ghcr)
+    page: https://github.com/settings/tokens/new?scopes=write%3Apackages&description={name}+images
+    how: A token or password that may push images.
+    only_on_machine: true

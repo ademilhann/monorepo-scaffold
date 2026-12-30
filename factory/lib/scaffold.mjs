@@ -5,11 +5,11 @@ import { moduleOf } from "./config.mjs";
 const LEFT_BEHIND = new Set(["node_modules", "dist", "target", ".venv", "__pycache__", ".expo", "ios", "android", "report"]);
 const BINARY = /\.(png|jpg|jpeg|ico|webp|woff2?|ttf)$/;
 const LOCK_FILE = /(^|\/)package-lock\.json$/;
-const TEMPLATE_NAME = /\bms-(api|ui|mobile|ai|requests|custom)\b/g;
-const TEMPLATE_PACKAGE = /\bcom\.ms\.(api|mobile)\b/g;
-const TEMPLATE_GROUP = /\bcom\.ms\b/g;
-const TEMPLATE_CUSTOM = /\bMS Custom\b/g;
-const TEMPLATE_TITLE = /\bMS\b/g;
+const TEMPLATE_NAME = /\bsf-(api|ui|mobile|ai|requests|custom)\b/g;
+const TEMPLATE_PACKAGE = /\bcom\.sf\.(api|mobile)\b/g;
+const TEMPLATE_GROUP = /\bcom\.sf\b/g;
+const TEMPLATE_CUSTOM = /\bSF Custom\b/g;
+const TEMPLATE_TITLE = /\bSF\b/g;
 const TEMPLATE_KERNEL = "../ui/src/common";
 const REACT_PART = "ui/react";
 const OWN_KERNEL = "shared";
@@ -48,14 +48,14 @@ const renamed = (text, product, project) =>
 const renameEverywhere = (folder, product, project) => {
   for (const file of filesBelow(folder).filter((candidate) => !BINARY.test(candidate))) {
     rewrite(file, (text) =>
-      LOCK_FILE.test(file) ? text.replace(/"name": "ms-[a-z]+/g, `"name": "${project.name}`) : renamed(text, product, project),
+      LOCK_FILE.test(file) ? text.replace(/"name": "sf-[a-z]+/g, `"name": "${project.name}`) : renamed(text, product, project),
     );
   }
 };
 
 const moveKotlinPackage = (folder, project) => {
   for (const source of ["src/main/kotlin", "src/test/kotlin"].map((part) => path.join(folder, part))) {
-    const from = path.join(source, "com/ms/api");
+    const from = path.join(source, "com/sf/api");
     if (!existsSync(from)) continue;
     const parked = path.join(source, ".package");
     renameSync(from, parked);
@@ -67,19 +67,15 @@ const moveKotlinPackage = (folder, project) => {
 };
 
 const addApp = (folder, product, key) => {
-  const component = `${pascal(key)}App`;
   for (const place of ["src/ui", "tests/unit/ui"]) {
     const to = path.join(folder, place, key);
     cpSync(path.join(folder, place, "web"), to, { recursive: true });
     for (const file of filesBelow(to)) {
       rewrite(file, (text) =>
         text
-          .replace(/\bWebApp\b/g, component)
           .replaceAll("ui/web/", `ui/${key}/`)
           .replaceAll(`${product.title} Web`, `${product.title} ${spaced(key)}`),
       );
-      const name = path.basename(file);
-      if (name.startsWith("WebApp")) renameSync(file, path.join(to, name.replace("WebApp", component)));
     }
   }
 };

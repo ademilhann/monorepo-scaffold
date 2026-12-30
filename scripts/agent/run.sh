@@ -1,22 +1,60 @@
 #!/usr/bin/env bash
 
+AGENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for part in "${AGENT_DIR}/../../factory/plugins/agents"/*/agent.sh "${AGENT_DIR}/../../factory/plugins/models"/*/model.sh; do
+  # shellcheck source=/dev/null
+  [ ! -f "$part" ] || . "$part"
+done
+. "${AGENT_DIR}/record.sh"
+
 TIMED_OUT=124
 KILLED=137
+OUT_OF_MONEY=75
+HARD="hard"
+
+agent_job() {
+  factory --arg job "${AGENT_JOB:-implement}" "(.agents.jobs[\$job] // .agents.role_jobs[\$job] // .agents.jobs.implement) | $1"
+}
+
+is_replaced() {
+  [[ -n "${AGENT_RUNNER:-}" && "$AGENT_RUNNER" != "$(agent_job .tool)" ]]
+}
 
 agent_runner() {
-  echo "${AGENT_RUNNER:-$(factory .agents.ci_runner)}"
+  echo "${AGENT_RUNNER:-$(agent_job .tool)}"
+}
+
+agent_server() {
+  is_replaced || agent_job .server
 }
 
 agent_model() {
-  factory --arg runner "$(agent_runner)" '.agents.models[$runner] // ""'
+  if is_replaced; then
+    factory --arg runner "$AGENT_RUNNER" '.agents.models[$runner] // ""'
+  elif [[ "${AGENT_LEVEL:-}" == "$HARD" ]]; then
+    agent_job 'if .hard_model == "" then .model else .hard_model end'
+  else
+    agent_job .model
+  fi
+}
+
+agent_max_usd() {
+  is_replaced || agent_job .max_usd
+}
+
+agent_connect() {
+  AGENT_OPTIONS=()
+  AGENT_HELPERS=()
+  [[ -n "$(agent_server)" ]] || return 0
+  "$(agent_job .provider)_connect" "$(agent_runner)" "$(agent_job .address)" "$(agent_model)" "$(agent_job .context)"
+}
+
+agent_disconnect() {
+  [[ "${#AGENT_HELPERS[@]}" -eq 0 ]] || kill "${AGENT_HELPERS[@]}" 2> /dev/null
 }
 
 agent_command() {
-  case "$(agent_runner)" in
-    claude) echo "claude" ;;
-    codex) echo "codex" ;;
-    cursor) echo "agent" ;;
-  esac
+  factory --arg runner "$(agent_runner)" '.agents.commands[$runner] // ""'
 }
 
 agent_available() {
@@ -39,38 +77,47 @@ run_with_timeout() {
   return "$status"
 }
 
-ask_claude() {
-  local seconds="$1" input="$2" model answer
-  local -a options=(-p --output-format json --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)")
-  model="$(agent_model)"
-  answer="$(run_with_timeout "$seconds" "$input" claude "${options[@]}" ${model:+--model "$model"})" || return $?
-  jq -er 'select(.is_error == false) | .result' <<< "$answer"
+outcome_of() {
+  case "$1" in
+    0) echo "done" ;;
+    "$TIMED_OUT") echo "timeout" ;;
+    *) echo "failed" ;;
+  esac
 }
 
-ask_codex() {
-  local seconds="$1" input="$2" model answer status
-  model="$(agent_model)"
-  answer="$(mktemp)"
-  run_with_timeout "$seconds" "$input" \
-    codex exec --sandbox read-only --output-last-message "$answer" ${model:+--model "$model"} - >&2
-  status=$?
-  [[ "$status" -eq 0 ]] && cat "$answer"
-  rm -f "$answer"
+run_agent() {
+  local access="$1" status started="$SECONDS" input
+  shift
+  if ! has_money_left; then
+    echo "::error::the agents have used up agents.monthly_usd for this month" >&2
+    record_run "$access" 0 refused
+    return "$OUT_OF_MONEY"
+  fi
+  input="$(mktemp)"
+  AGENT_LOG="$(mktemp)"
+  cat > "$input"
+  export AGENT_UNATTENDED=1
+  if agent_connect; then
+    "$@" "$input"
+    status=$?
+  else
+    status=1
+  fi
+  agent_disconnect
+  record_run "$access" "$((SECONDS - started))" "$(outcome_of "$status")" "$AGENT_LOG"
+  rm -f "$input" "$AGENT_LOG"
   return "$status"
-}
-
-ask_cursor() {
-  local seconds="$1" input="$2" model
-  model="$(agent_model)"
-  run_with_timeout "$seconds" /dev/null agent -p --output-format text ${model:+--model "$model"} "$(cat "$input")"
 }
 
 ask_agent() {
-  local seconds="$1" input status
-  input="$(mktemp)"
-  cat > "$input"
-  "ask_$(agent_runner)" "$seconds" "$input"
-  status=$?
-  rm -f "$input"
-  return "$status"
+  run_agent ask "$(agent_runner)_ask" "$1"
+}
+
+work_with_agent() {
+  AGENT_FOLDER="$2" AGENT_TURNS="$3"
+  run_agent "$1" call_worker "$1"
+}
+
+call_worker() {
+  "$(agent_runner)_work" "$1" "$2" "$AGENT_FOLDER" "$AGENT_TURNS"
 }

@@ -2,6 +2,9 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { load } from "../vendor/js-yaml.mjs";
+import { chosenIn, isShelved, isWritten, viewOf } from "./parts.mjs";
+import { entriesFrom, SHELF, writeShelf } from "./shelf.mjs";
 
 export const SCAFFOLD_ONLY = [
   ".github/workflows/scaffold-ci.yml",
@@ -15,9 +18,9 @@ export const SCAFFOLD_ONLY = [
   "site",
 ];
 
-const SHARED = ["factory", "factory.yml", "scripts", "make", "Makefile", ".githooks", "templates", "AGENTS.md", "doc"];
+const SHARED = ["factory", "factory.yml", "scripts", "make", "Makefile", "make.cmd", ".gitattributes", ".githooks", "templates", "AGENTS.md", "doc"];
 const RECORD = "factory/scaffold.json";
-const OWN = [...SCAFFOLD_ONLY, RECORD, "factory/generated.json", "make/projects.mk", "doc/superpowers", "doc/changelog"];
+const OWN = [...SCAFFOLD_ONLY, RECORD, SHELF, "factory/documents.json", "factory/generated.json", "make/projects.mk", "doc/superpowers", "doc/changelog"];
 const LARGEST = 256 * 1024 * 1024;
 const EXECUTABLE = "100755";
 const LINK = "120000";
@@ -56,6 +59,42 @@ const filesOf = (git, commit) =>
       .map(([, mode, blob, file]) => [file, { mode, blob }])
       .filter(([file]) => !isInside(file, OWN)),
   );
+
+const HEADER = /^\w+ \w+ (\d+)$/;
+
+const contentsOf = (git, blobs) => {
+  const input = blobs.map((blob) => `${blob}\n`).join("");
+  const { stdout } = git.call(["cat-file", "--batch"], { input });
+  const contents = new Map();
+  let at = 0;
+  for (const blob of blobs) {
+    const end = stdout.indexOf("\n", at);
+    const size = Number(HEADER.exec(stdout.toString("utf8", at, end))[1]);
+    contents.set(blob, stdout.subarray(end + 1, end + 1 + size));
+    at = end + size + 2;
+  }
+  return contents;
+};
+
+const readFiles = (git, files, isWanted) => {
+  const wanted = [...files].filter(([file]) => isWanted(file));
+  const contents = contentsOf(git, [...new Set(wanted.map(([, { blob }]) => blob))]);
+  return wanted.map(([file, { mode, blob }]) => ({ file, bytes: contents.get(blob), run: mode === EXECUTABLE }));
+};
+
+const keep = (git, text) => {
+  const { stdout } = git.call(["hash-object", "-w", "--stdin"], { input: text });
+  return stdout.toString("utf8").trim();
+};
+
+const asSeenBy = (git, files, chosen, ours) => {
+  const texts = new Map(readFiles(git, files, isWritten).map(({ file, bytes }) => [file, bytes.toString("utf8")]));
+  const entries = Object.fromEntries([...files].map(([file, entry]) => [file, texts.has(file) ? { ...entry, text: texts.get(file) } : entry]));
+  const seen = viewOf(entries, chosen);
+  const written = Object.entries(seen).map(([file, { mode, blob, text }]) => [file, { mode, blob: text === texts.get(file) ? blob : keep(git, text) }]);
+  const leftOvers = [...files].filter(([file]) => !(file in seen) && ours?.has(file));
+  return new Map([...written, ...leftOvers]);
+};
 
 const isSame = (one, other) => one?.blob === other?.blob && one?.mode === other?.mode;
 
@@ -164,13 +203,16 @@ export const takeUpdate = (root, { source, ref }) => {
   const latest = git.text("rev-parse", "FETCH_HEAD^{commit}");
   const ours = filesOf(git, "HEAD");
   const from = startOf(root, git, latest);
-  const entries = plan(filesOf(git, from), ours, filesOf(git, latest));
+  const chosen = chosenIn(load(git.bytes("cat-file", "blob", ours.get(FACTORY_FILE).blob).toString("utf8")));
+  const newest = filesOf(git, latest);
+  const entries = plan(asSeenBy(git, filesOf(git, from), chosen, ours), ours, asSeenBy(git, newest, chosen));
   if (entries.every(({ action }) => action === "keep")) return { isCurrent: true, latest, from, changed: [], conflicts: [], kept: [] };
   refuseLinks(entries);
   const branch = `chore/update-factory-${latest.slice(0, 7)}`;
   git.bytes("switch", "--quiet", "--create", branch);
   const named = (action) => entries.filter((entry) => entry.action === action).map(({ file }) => file);
   const conflicts = entries.filter((entry) => !carryOut(root, git, entry));
+  writeShelf(root, entriesFrom(readFiles(git, newest, isShelved)));
   writeFileSync(path.join(root, RECORD), `${JSON.stringify({ commit: latest }, null, 2)}\n`);
   git.bytes("add", "--all");
   for (const entry of conflicts) markConflict(git, entry);

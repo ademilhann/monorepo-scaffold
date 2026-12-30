@@ -1,0 +1,13 @@
+contract: 1
+kind: pack
+name: superpowers
+title: Superpowers
+help: "brainstorming, plans, test-driven work, debugging"
+fits: all
+start: using-superpowers
+
+source:
+  address: "https://github.com/obra/superpowers"
+  ref: v7.1.0
+  commit: "522986dabe61efd8bee711a6ffe30df679cf6195"
+  folder: skills

@@ -1,0 +1,14 @@
+contract: 1
+kind: pack
+name: react_native
+title: "React Native"
+help: "fast lists, animations and native parts"
+fits: [expo]
+
+# There is no license file; the README of the repository and these skills say MIT.
+source:
+  address: "https://github.com/vercel-labs/agent-skills"
+  ref: HEAD
+  commit: "18e8440f8e9eebe072fe1617bf19af957e942a97"
+  folder: skills
+  only: [react-native-skills]

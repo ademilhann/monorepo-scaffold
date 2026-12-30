@@ -1,0 +1,10 @@
+contract: 1
+kind: step
+name: red_proof
+title: Prove that a repair has a test
+help: The new test has to fail with the old code. Otherwise it would not notice the same mistake again.
+
+stage: project
+blocks: true
+needs: [description]
+writes: []

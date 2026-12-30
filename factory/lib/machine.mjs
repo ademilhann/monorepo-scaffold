@@ -2,35 +2,21 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-
-const GITHUB_REMOTE = /github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?$/;
-const SCAFFOLD = "sf-scaffold";
-const AGENT_TRACES = {
-  claude: { command: "claude", home: ".claude", inside: ["CLAUDECODE"] },
-  codex: { command: "codex", home: ".codex", inside: ["CODEX_SANDBOX", "CODEX_THREAD_ID"] },
-  cursor: { command: "cursor-agent", home: ".cursor", inside: ["CURSOR_AGENT", "CURSOR_TRACE_ID"] },
-};
+import { AGENTS } from "./plugins.mjs";
+import { repositoryFrom } from "./repository.mjs";
+import { isOnPath, startable } from "./system.mjs";
 
 export const run = (command, args, options = {}) => {
-  const { status, stdout, stderr } = spawnSync(command, args, { encoding: "utf8", ...options });
+  const { status, stdout, stderr } = spawnSync(...startable(command, args), { encoding: "utf8", ...options });
   return { ok: status === 0, text: (stdout ?? "").trim(), problem: (stderr ?? "").trim() };
 };
 
-const isOnPath = (command) =>
-  (process.env.PATH ?? "").split(path.delimiter).some((folder) => existsSync(path.join(folder, command)));
-
-export const repositoryFrom = (remote) => {
-  const [, owner, name] = GITHUB_REMOTE.exec(remote) ?? [];
-  return name && name !== SCAFFOLD ? { owner, name } : { owner: "", name: "" };
-};
-
 export const agentToolsIn = ({ env, home, has }) => {
-  const traces = Object.entries(AGENT_TRACES);
+  const traces = AGENTS.map(({ name, traces: found }) => [name, found]);
   const running = traces.filter(([, { inside }]) => inside.some((name) => env[name]));
-  if (running.length > 0) return running.map(([tool]) => tool);
-  return traces
-    .filter(([, trace]) => has(trace.command) || existsSync(path.join(home, trace.home)))
-    .map(([tool]) => tool);
+  const installed = traces.filter(([, { command }]) => has(command));
+  const used = traces.filter(([, trace]) => existsSync(path.join(home, trace.home)));
+  return [...running, ...installed, ...used].slice(0, 1).map(([tool]) => tool);
 };
 
 export const readMachine = (root) => ({

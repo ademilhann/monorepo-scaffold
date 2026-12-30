@@ -9,4 +9,5 @@
 3. **Update it last.** Keep it short: a checklist, not prose.
 
 It lives on the branch of the task and is deleted before the pull request merges. `tasks/lessons.md` stays: it holds
-the rules that corrections taught us.
+the rules that corrections taught us. Whoever is corrected adds one. After a failure in CI an agent proposes one as well, in a pull
+request of its own; see [Learning from a failure](../doc/guide/coding-agents.md#learning-from-a-failure).

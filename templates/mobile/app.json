@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "MS Mobile",
-    "slug": "ms-mobile",
+    "name": "SF Mobile",
+    "slug": "sf-mobile",
     "version": "0.1.0",
-    "scheme": "ms-mobile",
+    "scheme": "sf-mobile",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": { "policy": "fingerprint" },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ms.mobile",
+      "bundleIdentifier": "com.sf.mobile",
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
-    "android": { "package": "com.ms.mobile" },
+    "android": { "package": "com.sf.mobile" },
     "web": { "bundler": "metro" },
     "plugins": ["expo-router"]
   }

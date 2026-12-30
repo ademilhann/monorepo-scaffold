@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"ms-requests/internal/dbtest"
+	"sf-requests/internal/dbtest"
 )
 
 const (
@@ -18,6 +18,9 @@ const (
 
 func TestTheDeployScriptOpensOnlyItsOwnSchema(t *testing.T) {
 	address := dbtest.FreshDatabase(t)
+	if !strings.HasPrefix(address, "postgres") {
+		t.Skip("the deploy script is for Postgres")
+	}
 	setUp, err := os.ReadFile("../../deploy/database.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +46,7 @@ func TestTheDeployScriptOpensOnlyItsOwnSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if _, err := s.pool.Exec(t.Context(), `select * from core.customer`); err == nil || !strings.Contains(err.Error(), "permission denied") {
+	if _, err := s.db.Exec(t.Context(), `select * from core.customer`); err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Errorf("reading a table of the product answered %v", err)
 	}
 

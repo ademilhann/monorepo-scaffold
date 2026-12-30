@@ -26,7 +26,7 @@ code, runs the checks and opens a pull request.
 ## Or let CI do it
 
 Create an issue, choose the project, and give it the `agent-ready` label. `agent.yml` picks it up when an approver set the
-label. On a pull request, mention the agent in a comment or request changes, and it continues on the same branch.
+label. On a pull request, mention the agent in a comment or request changes, and it continues on the same branch. <!-- only: host.gitlab -->This way is for GitHub; on GitLab ask the agent on your machine.<!-- /only -->
 
 ## Review it
 
@@ -35,8 +35,8 @@ Read the top of the pull request: what it does, what it **assumed**, what the ri
 
 ## Release it
 
-**Approve**. The release merges, bumps the version, builds, scans, deploys, watches and comments the result. If the pull
-request is your own, GitHub does not let you approve it: press **Merge** instead, the same gate and release run.
+**Approve**. The release merges, bumps the version, builds, scans, deploys, watches and comments the result. <!-- only: host.github -->If the pull
+request is your own, GitHub does not let you approve it: press **Merge** instead, the same gate and release run.<!-- /only -->
 
 ---
 

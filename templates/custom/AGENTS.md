@@ -1,4 +1,4 @@
-# ms-custom: your own stack
+# sf-custom: your own stack
 
 A project the factory has no template for. It serves a static Hello World with a shell script. Replace everything except
 the contract:

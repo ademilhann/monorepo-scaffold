@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 func TestToolUsesBecomeSteps(t *testing.T) {

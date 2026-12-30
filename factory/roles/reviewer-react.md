@@ -13,6 +13,7 @@ where to look. Review the diff, not the whole project.
   never imports another app.
 - **Shared kernel**: everything under `src/common` outside `ui/react` and `*/web/*` runs without a DOM and
   without React, because mobile builds from it. `window`, `document` and friends are defects there.
+- **Place**: a new file is where the package structure in the `AGENTS.md` of the project puts it.
 - **Passive views**: a `.tsx` file renders a ready view state and calls an action. Derived booleans,
   formatting and I/O belong to the view model.
 - **React**: effects clean up, lists have stable keys, controls are reachable by keyboard and labelled.

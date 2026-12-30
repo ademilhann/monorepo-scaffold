@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 func TestAChatThatKeepsEveryRuleHasNoProblem(t *testing.T) {

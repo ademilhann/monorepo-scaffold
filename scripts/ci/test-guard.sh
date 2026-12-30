@@ -8,8 +8,8 @@ export LC_ALL=C
 
 TEST_PATHS=()
 read_list TEST_PATHS '.projects[] | .path as $path | .test_paths[] | "\($path)/\(.)"'
-BLOCK_START='<!-- test-guard:start -->'
-BLOCK_END='<!-- test-guard:end -->'
+BLOCK_START="<!-- ${BLOCK_NAME:-test-guard}:start -->"
+BLOCK_END="<!-- ${BLOCK_NAME:-test-guard}:end -->"
 OPEN_LIST_UP_TO=15
 LIST_LIMIT=20000
 

@@ -16,7 +16,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"ms-requests/internal/request"
+	"sf-requests/internal/request"
 )
 
 const (

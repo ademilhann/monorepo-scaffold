@@ -1,0 +1,208 @@
+name: "Release Rollback"
+run-name: "Roll back PR #${{ inputs.pr }}"
+
+# Takes a broken release back: the mobile update first, then the apps, then the backends, so no client
+# is ever newer than the API it calls. release-on-approve.yml calls it by itself. A person can also run
+# it with the values the release run printed in its summary; agents never do.
+on:
+  workflow_call:
+    inputs:
+      pr: { required: true, type: string }
+      merge-sha: { required: true, type: string }
+      units: { required: true, type: string }
+      versions: { required: true, type: string }
+      updates: { required: false, type: string, default: "[]" }
+      irreversible: { required: false, type: string, default: "" }
+      reason: { required: true, type: string }
+    outputs:
+      summary:
+        description: "What each unit did, one Markdown line per unit"
+        value: ${{ jobs.units.outputs.summary }}
+      main:
+        description: "The lock and the revert, as Markdown lines"
+        value: ${{ jobs.main.outputs.summary }}
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request whose release goes back"
+        required: true
+        type: string
+      merge-sha:
+        description: "Its merge commit"
+        required: true
+        type: string
+      units:
+        description: "Released units, space separated"
+        required: true
+        type: string
+      versions:
+        description: "Noted versions, as the release run printed them"
+        required: true
+        type: string
+      updates:
+        description: 'Mobile updates as [{"unit":"…","group":"…"}]'
+        required: false
+        type: string
+        default: "[]"
+      irreversible:
+        description: "Units whose previous version cannot run on the migrated database"
+        required: false
+        type: string
+        default: ""
+      reason:
+        description: "What broke"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-rollback
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+#% if mobile
+  mobile:
+    if: inputs.updates != '[]' && inputs.updates != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        update: ${{ fromJson(inputs.updates) }}
+    uses: ./.github/workflows/mobile.yml
+    with:
+      unit: ${{ matrix.update.unit }}
+      operation: revert
+      ref: %%repository.default_branch%%
+      group: ${{ matrix.update.group }}
+    secrets: inherit
+    permissions:
+      contents: read
+
+#% end
+  # One unit failing to go back never stops the next one from trying.
+  units:
+#% if mobile
+    needs: mobile
+    if: always()
+#% end
+    runs-on: %%ci.runners.default%%
+    environment: %%ci.deploy.environment%%
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      summary: ${{ steps.restore.outputs.summary }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+
+      - uses: ./.github/actions/setup-deploy
+%%cluster_access%%
+
+      - name: Take the units back to the noted versions
+        id: restore
+        env:
+%%target_secrets%%
+          VERSIONS: ${{ inputs.versions }}
+          UNITS: ${{ inputs.units }}
+          IRREVERSIBLE: ${{ inputs.irreversible }}
+          MOBILE: %%mobile_revert_result%%
+        run: |
+          tr ';' '\n' <<< "$VERSIONS" | sed 's/^ *//; s/ *$//' > versions.txt
+          FAILED=0
+          case "$MOBILE" in
+            success) echo "- ✅ The mobile update was taken back" > summary.md ;;
+            skipped) : > summary.md ;;
+            *) echo "- ❌ The mobile update could not be taken back" > summary.md; FAILED=1 ;;
+          esac
+          bash scripts/ci/roll-back-units.sh versions.txt >> summary.md || FAILED=1
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "summary<<END_OF_SUMMARY"
+            cat summary.md
+            echo "END_OF_SUMMARY"
+          } >> "$GITHUB_OUTPUT"
+          exit "$FAILED"
+
+  # Production is back, but the default branch still carries the change and the next release would ship
+  # it again. The lock stops that until a pull request that closes it is merged.
+  main:
+    needs: units
+    if: always()
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      summary: ${{ steps.outcome.outputs.summary }}
+    env:
+      HAS_BOT: ${{ secrets.RELEASE_BOT_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: %%repository.default_branch%%
+          fetch-depth: 0
+          token: ${{ secrets.REPO_PAT }}
+
+      # A second rollback of the same pull request keeps the first lock, the one its revert closes.
+      - name: Lock the released units
+        id: lock
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr }}
+          UNITS: ${{ inputs.units }}
+          REASON: ${{ inputs.reason }}
+          SUMMARY: ${{ needs.units.outputs.summary }}
+        run: bash scripts/ci/after-rollback.sh lock
+
+      # The old code cannot run on a migrated database, so an irreversible release gets no revert.
+      - name: Revert the merge on a branch
+        id: revert
+        env:
+          PR_NUMBER: ${{ inputs.pr }}
+          MERGE_SHA: ${{ inputs.merge-sha }}
+          IRREVERSIBLE: ${{ inputs.irreversible }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/ci/after-rollback.sh revert
+
+      - name: Mint the release bot token
+        id: bot
+        if: steps.revert.outputs.result == 'pushed' && env.HAS_BOT == 'true'
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+      - name: Open the revert
+        id: pr
+        if: steps.revert.outputs.result == 'pushed'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.REPO_PAT }}
+          PR_NUMBER: ${{ inputs.pr }}
+          REASON: ${{ inputs.reason }}
+          LOCK: ${{ steps.lock.outputs.number }}
+        run: bash scripts/ci/after-rollback.sh open
+
+      - name: Say what is left to do
+        id: outcome
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOCK: ${{ steps.lock.outputs.number }}
+          LOCK_URL: ${{ steps.lock.outputs.url }}
+          RESULT: ${{ steps.revert.outputs.result }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+          PR_NUMBER: ${{ inputs.pr }}
+        run: bash scripts/ci/after-rollback.sh outcome

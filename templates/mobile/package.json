@@ -1,5 +1,5 @@
 {
-  "name": "ms-mobile",
+  "name": "sf-mobile",
   "private": true,
   "main": "expo-router/entry",
   "dependencies": {

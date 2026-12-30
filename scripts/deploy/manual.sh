@@ -68,11 +68,13 @@ main() {
   echo "Releasing ${name} from origin/${MAIN_BRANCH}"
   version="$(CALLER_DEPLOYS=1 NO_PUSH=1 bash "${SCRIPT_DIR}/../release/promote.sh" "$name" "$level")"
   make -C "$(unit "$name" .path)" before-commit
-  case "$(unit "$name" .provider)" in
-    kubernetes | railway | coolify) release_served "$name" "$version" "$branch" ;;
-    eas) release_mobile "$name" "$version" "$branch" "$level" ;;
-    *) die "${name} has no deploy target in factory.yml" ;;
-  esac
+  if [[ "$(unit "$name" .served)" == "true" ]]; then
+    release_served "$name" "$version" "$branch"
+  elif [[ "$(unit "$name" .provider)" == "eas" ]]; then
+    release_mobile "$name" "$version" "$branch" "$level"
+  else
+    die "${name} has no deploy target in factory.yml"
+  fi
   echo "${name} ${version} is live"
 }
 

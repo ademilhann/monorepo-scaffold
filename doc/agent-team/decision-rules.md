@@ -55,6 +55,8 @@ run on. The release waits until each box is ticked. Agents never tick one.
 |------|-------|------|
 | planner and architect | 2 | report the open disagreement |
 | implementation and verifier | 3 | report the failing check with its output |
+| a serious finding and the challenger | 1 | drop it only with a proof, otherwise fix it |
+| implementation and security | 1 | an open finding goes under *Attention* of the pull request |
 | repair in CI | `ci.repair.max_attempts` | a diagnosis on the pull request |
 
 ## Never

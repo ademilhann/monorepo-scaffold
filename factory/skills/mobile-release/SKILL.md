@@ -5,6 +5,8 @@ description: How the mobile app is released through EAS, over the air or through
 
 # Mobile release
 
+This runs on GitHub only. On GitLab the app is checked, but nothing publishes it.
+
 The release compares the native fingerprint of the merged code with the builds on the `production` channel
 (`scripts/ota-precheck.sh`):
 

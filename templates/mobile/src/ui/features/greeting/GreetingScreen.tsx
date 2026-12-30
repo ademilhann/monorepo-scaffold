@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
-import type { GreetingViewModel } from "@shared/ui/viewmodel/GreetingViewModel";
-import { Heading } from "@ui/kit/Heading";
-import { usePalette } from "@ui/kit/palette";
-import { Planet } from "@ui/kit/Planet";
-import { useViewModel } from "@ui/kit/useViewModel";
+import type { GreetingViewModel } from "@shared/ui/viewmodel/greeting/GreetingViewModel";
+import { Heading } from "@ui/components/Heading";
+import { Planet } from "@ui/components/Planet";
+import { useViewModel } from "@ui/hooks/useViewModel";
+import { usePalette } from "@ui/theme/palette";
 
 type Props = { readonly viewModel: GreetingViewModel; readonly release: string };
 
@@ -14,7 +14,7 @@ export const GreetingScreen = ({ viewModel, release }: Props) => {
     <View style={[styles.screen, { backgroundColor: palette.sky }]} aria-busy={isLoading}>
       <View style={styles.greeting}>
         <Heading color={palette.ink}>{title}</Heading>
-        <Text style={[styles.note, { color: palette.quiet }]}>MS Mobile {release} is running.</Text>
+        <Text style={[styles.note, { color: palette.quiet }]}>SF Mobile {release} is running.</Text>
       </View>
       <Planet palette={palette} />
     </View>

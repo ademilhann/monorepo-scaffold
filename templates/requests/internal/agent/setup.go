@@ -3,33 +3,27 @@ package agent
 import (
 	"context"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+
+	"sf-requests/internal/briefing"
 )
 
 const (
-	chatName     = "ms-requests chat"
-	leadName     = "ms-requests lead"
-	reviewerName = "ms-requests reviewer"
-	chatRoom     = "ms-requests chat room"
-	workshop     = "ms-requests workshop"
+	chatName     = "sf-requests chat"
+	leadName     = "sf-requests lead"
+	reviewerName = "sf-requests reviewer"
+	chatRoom     = "sf-requests chat room"
+	workshop     = "sf-requests workshop"
 	leadEffort   = "high"
 	chatEffort   = "medium"
 	reviewEffort = "medium"
 )
 
 var (
-	//go:embed prompts/chat.md
-	chatPrompt string
-	//go:embed prompts/lead.md
-	leadPrompt string
-	//go:embed prompts/reviewer.md
-	reviewerPrompt string
-
 	workshopHosts = []string{"mirror.gcr.io", "storage.googleapis.com", "nodejs.org", "github.com"}
 )
 
@@ -153,8 +147,8 @@ func chatSpec(config Config) anthropic.BetaAgentNewParams {
 	return anthropic.BetaAgentNewParams{
 		Name:   chatName,
 		Model:  model(anthropic.BetaManagedAgentsModelClaudeOpus5_6, chatEffort),
-		System: anthropic.String(filled(chatPrompt, config)),
-		Tools:  append([]anthropic.BetaAgentNewParamsToolUnion{readingTools()}, chatTools()...),
+		System: anthropic.String(briefing.Chat(config.place())),
+		Tools:  append([]anthropic.BetaAgentNewParamsToolUnion{readingTools()}, customTools(briefing.ChatTools())...),
 	}
 }
 
@@ -162,8 +156,8 @@ func leadSpec(config Config, reviewer string) anthropic.BetaAgentNewParams {
 	return anthropic.BetaAgentNewParams{
 		Name:   leadName,
 		Model:  model(anthropic.BetaManagedAgentsModelClaudeOpus5_6, leadEffort),
-		System: anthropic.String(filled(leadPrompt, config)),
-		Tools:  append([]anthropic.BetaAgentNewParamsToolUnion{workingTools()}, leadTools(config.Rules)...),
+		System: anthropic.String(briefing.Lead(config.place())),
+		Tools:  append([]anthropic.BetaAgentNewParamsToolUnion{workingTools()}, customTools(briefing.LeadTools(config.Rules))...),
 		Multiagent: anthropic.BetaManagedAgentsMultiagentParamsUnion{OfMultiagent20261001: &anthropic.BetaManagedAgentsMultiagent20261001Params{
 			Subagents: anthropic.BetaManagedAgentsMultiagentSubagentsParamsUnion{OfEnabled: &anthropic.BetaManagedAgentsMultiagentSubagentsEnabledParams{
 				PredefinedAgents: []anthropic.BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{{OfString: anthropic.String(reviewer)}},
@@ -182,9 +176,13 @@ func reviewerSpec(config Config) anthropic.BetaAgentNewParams {
 	return anthropic.BetaAgentNewParams{
 		Name:   reviewerName,
 		Model:  model(anthropic.BetaManagedAgentsModelClaudeSonnet5_6, reviewEffort),
-		System: anthropic.String(filled(reviewerPrompt, config)),
+		System: anthropic.String(briefing.Reviewer(config.place())),
 		Tools:  []anthropic.BetaAgentNewParamsToolUnion{toolset(writingOff()...)},
 	}
+}
+
+func (c Config) place() briefing.Place {
+	return briefing.Place{Repository: mountPath, Branch: c.Branch, Rules: c.Rules}
 }
 
 func model(id anthropic.BetaManagedAgentsModel, effort string) anthropic.BetaManagedAgentsModelConfigParams {

@@ -1,0 +1,269 @@
+name: "PR - Checks"
+
+# One job before the projects, one job per changed project and one job after them. GitHub bills every
+# job rounded up to a whole minute, so small checks share a job.
+# The results `arch-check-passed` and `tests-passed` are commit statuses on the head commit. The
+# release gate requires both by name, so a check that never ran counts as missing, not as green.
+# No `edited` trigger: every ticked manual step would run all of it again.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [%%repository.default_branch%%]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.pull_requests.prepare_timeout_minutes%%
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      projects: ${{ steps.find.outputs.projects }}
+      has_projects: ${{ steps.find.outputs.has_projects }}
+      skip_tests: ${{ steps.skip.outputs.skip_tests }}
+      skip_journey: ${{ steps.skip.outputs.skip_journey }}
+      skip_e2e: ${{ steps.skip.outputs.skip_e2e }}
+      risk: ${{ steps.risk.outputs.level }}
+      flows: ${{ steps.flows.outputs.needed }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BASE_REF: ${{ github.base_ref }}
+      BRANCH: ${{ github.head_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: %%ci.toolchains.node_version_file%%
+
+      # The rules that judge a pull request are read from its base, so it cannot loosen its own.
+      - name: Read the rules from the base branch
+        run: |
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" "origin/${BASE_REF}"
+          [ -f "$RUNNER_TEMP/base/factory.yml" ] || rsync -a --exclude .git ./ "$RUNNER_TEMP/base/"
+          echo "RULES=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
+          git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed-files.txt"
+
+      - name: Detect skip flags in the commit message
+        id: skip
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci/detect-skip-flags.sh
+
+      # Shows a reviewer that the checks are green with nothing run. The release gate reads the flag
+      # itself. A pull request from a fork cannot be labelled, and that must not turn this red.
+      - name: Mark a skipped head commit
+        continue-on-error: true
+        env:
+          SKIP_TESTS: ${{ steps.skip.outputs.skip_tests }}
+        run: bash scripts/ci/pr-results.sh skipped "$SKIP_TESTS"
+
+      - name: Read the risk level
+        id: risk
+        run: echo "level=$(bash "$RULES/scripts/ci/risk-paths.sh" level < "$RUNNER_TEMP/changed-files.txt")" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Decide whether the flows run
+        id: flows
+        env:
+          RISK: ${{ steps.risk.outputs.level }}
+          SKIP_TESTS: ${{ steps.skip.outputs.skip_tests }}
+          SKIP_E2E: ${{ steps.skip.outputs.skip_e2e }}
+        run: echo "needed=$(bash scripts/ci/flow-paths.sh needed "$RISK" "$SKIP_TESTS" "$SKIP_E2E" < "$RUNNER_TEMP/changed-files.txt")" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Find the changed projects
+        id: find
+        run: bash scripts/ci/changed-projects.sh < "$RUNNER_TEMP/changed-files.txt" | tee -a "$GITHUB_OUTPUT"
+
+      # Tells the reviewer how deeply to read. It neither blocks nor allows a merge.
+      - name: Apply the risk label
+        continue-on-error: true
+        run: |
+          HOME_OF_RULES="$RULES"; [ -f "$RULES/scripts/ci/pr-results.sh" ] || HOME_OF_RULES=.
+          bash "$HOME_OF_RULES/scripts/ci/pr-results.sh" risk "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      # Every step below runs whatever the one before it said, so one push reports every problem.
+%%steps_pull_request%%
+      # Only the pull request's own commits. False positives go in scripts/security/gitleaks.toml.
+      - name: Scan the commits for secrets
+        if: ${{ !cancelled() }}
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/gitleaks/gitleaks
+        run: |
+          bash scripts/security/pr-secret-scan.sh install "$RUNNER_TEMP/gitleaks"
+          bash scripts/security/pr-secret-scan.sh scan "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Check the generated files against factory.yml
+        if: ${{ !cancelled() }}
+        run: make factory-check
+
+      - name: Run the tests of the factory
+        if: ${{ !cancelled() }}
+        run: |
+          if grep -qE '^(factory|scripts/|make/|\.githooks/|Makefile$)' "$RUNNER_TEMP/changed-files.txt"; then
+            PATH="$RUNNER_TEMP/gitleaks:$PATH" make -k -j4 -O factory-test
+          else
+            echo "The factory did not change."
+          fi
+
+  check:
+    name: Check
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.has_projects == 'true' && needs.prepare.outputs.skip_tests != 'true' }}
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.pull_requests.check_timeout_minutes%%
+    permissions:
+      contents: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJson(needs.prepare.outputs.projects) }}
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      RISK: ${{ needs.prepare.outputs.risk }}
+      NAME: ${{ matrix.project.name }}
+      PROJECT: ${{ matrix.project.path }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up the project
+        uses: ./.github/actions/setup-toolchain
+        with:
+          path: ${{ matrix.project.path }}
+
+      # A mobile app imports the shared kernel of a UI project, whose packages must be there too.
+      - name: Install the project it shares code with
+        if: matrix.project.shares_with != ''
+        run: make -C "${{ matrix.project.shares_with }}" install
+
+      - name: Check the architecture
+        run: make -C "$PROJECT" arch-check
+
+      # A risky change meets every test here instead of after the merge; the others meet them in the
+      # release. `test-unit` stays fast enough for every push.
+      - name: Run the unit tests
+        if: ${{ !cancelled() && (needs.prepare.outputs.risk != '%%ci.pull_requests.full_tests_on%%' || needs.prepare.outputs.skip_journey == 'true') }}
+        run: make -C "$PROJECT" test-unit
+
+      - name: Run every test
+        id: full
+        if: ${{ !cancelled() && needs.prepare.outputs.risk == '%%ci.pull_requests.full_tests_on%%' && needs.prepare.outputs.skip_journey != 'true' }}
+        run: make -C "$PROJECT" test
+
+%%steps_project%%
+      # A fingerprint of the tested code, so the release runs these tests again only for other code.
+      - name: Record the full test run
+        if: ${{ !cancelled() && steps.full.outcome == 'success' }}
+        continue-on-error: true
+        run: bash scripts/ci/tested-suites.sh record "$NAME" > suite.txt
+
+      - name: Keep the record for the last job
+        if: ${{ !cancelled() && steps.full.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: suite-${{ matrix.project.name }}
+          path: suite.txt
+          retention-days: 1
+
+#% if flows
+  # The critical flows, in a browser, against the code of this commit. No retries: a flow that passes
+  # on the second try is a finding, not a pass.
+  flows:
+    name: Critical flows
+    needs: prepare
+    if: ${{ !cancelled() && needs.prepare.outputs.flows == 'true' }}
+    runs-on: %%ci.runners.default%%
+    timeout-minutes: %%ci.flows.timeout_minutes%%
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          path: %%flow_path%%
+
+      - name: Run the flows
+        run: make -C "%%flow_path%%" %%ci.flows.target%%
+
+#% end
+  results:
+    name: Results
+    needs: [prepare, check%%flows_need%%]
+    if: ${{ !cancelled() }}
+    runs-on: %%ci.runners.small%%
+    timeout-minutes: 14
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RISK: ${{ needs.prepare.outputs.risk }}
+    steps:
+      # No token stays on disk: a step may hand the pull request's text to an agent on this runner.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: %%ci.toolchains.node_version_file%%
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true
+        with:
+          pattern: suite-*
+          path: suites
+
+      # Only the explicit outputs of `prepare` excuse a skipped check, so a crashed discovery fails.
+      - name: Post tests-passed and arch-check-passed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SKIP_TESTS: ${{ needs.prepare.outputs.skip_tests }}
+          HAS_PROJECTS: ${{ needs.prepare.outputs.has_projects }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          FLOWS_NEEDED: ${{ needs.prepare.outputs.flows }}
+          FLOWS_RESULT: %%flows_result%%
+        run: bash scripts/ci/pr-results.sh checks suites
+
+%%steps_summary%%
+#% if agent
+  failure-analysis:
+    needs: [prepare, check%%flows_need%%, results]
+    if: failure() && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/ci-failure-analysis.yml
+    secrets: inherit
+#% end
